@@ -1,0 +1,214 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   1. WORLD-CLASS TYPOGRAPHY SYSTEM (Plus Jakarta Sans & Noto Nastaliq Urdu)
+   ========================================================================== */
+:root {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-urdu: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', serif;
+  --font-arabic: 'Noto Sans Arabic', 'Plus Jakarta Sans', sans-serif;
+  --font-quran: 'Scheherazade New', 'Amiri', serif;
+}
+
+html {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: #F8FAFC;
+  color: #0F172A;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+  overflow-x: hidden;
+  margin: 0;
+}
+
+/* Urdu Language Global & Utility Typography (Proper line-height: 2.0 so Nastaliq never overlaps) */
+html[lang="ur"] body,
+.font-urdu,
+[lang="ur"] {
+  font-family: var(--font-urdu) !important;
+  line-height: 2.0 !important;
+  letter-spacing: 0 !important;
+  word-spacing: 2px;
+}
+
+html[lang="ur"] h1,
+html[lang="ur"] h2,
+html[lang="ur"] h3,
+html[lang="ur"] h4,
+html[lang="ur"] p,
+html[lang="ur"] span,
+html[lang="ur"] button,
+html[lang="ur"] label,
+html[lang="ur"] a,
+html[lang="ur"] div[data-i18n],
+.font-urdu {
+  line-height: 2.0 !important;
+}
+
+html[lang="ur"] button,
+html[lang="ur"] .nav-btn,
+html[lang="ur"] .adm-subtab-btn,
+html[lang="ur"] .stu-subtab-btn,
+html[lang="ur"] .tch-subtab-btn {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+}
+
+/* Arabic UI Language */
+html[lang="ar"] body {
+  font-family: var(--font-arabic);
+  line-height: 1.75;
+}
+
+/* Quranic Arabic Script (Keep distinct from Nastaliq even in Urdu mode) */
+.font-quran,
+html[lang="ur"] .font-quran {
+  font-family: var(--font-quran) !important;
+  line-height: 2.15 !important;
+  letter-spacing: 0 !important;
+}
+
+/* ==========================================================================
+   2. CONSISTENT FONT-SIZE HIERARCHY & READABILITY
+   ========================================================================== */
+h1, h2, h3, h4, h5, h6 {
+  text-wrap: balance;
+  letter-spacing: -0.02em;
+  color: #0F172A;
+}
+
+/* Clean, readable button & control defaults */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Explicit Direction Utilities */
+.dir-rtl {
+  direction: rtl;
+}
+.dir-ltr {
+  direction: ltr;
+}
+
+/* ==========================================================================
+   3. CLEAN SURFACES, BALANCED ELEVATION & GEOMETRIC BACKGROUNDS
+   ========================================================================== */
+.islamic-geo-bg {
+  background-color: #F8FAFC;
+  background-image: radial-gradient(#0D9488 0.55px, transparent 0.55px), radial-gradient(#0284C7 0.55px, #F8FAFC 0.55px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+  background-attachment: fixed;
+}
+
+.sand-pattern-card {
+  background: linear-gradient(135deg, #FFFFFF 0%, #FAF7F2 100%);
+}
+
+.hero-mesh {
+  background: radial-gradient(circle at 15% 20%, rgba(204, 251, 241, 0.55) 0%, transparent 45%),
+              radial-gradient(circle at 85% 30%, rgba(224, 242, 254, 0.6) 0%, transparent 50%),
+              radial-gradient(circle at 50% 90%, rgba(254, 243, 199, 0.4) 0%, transparent 50%),
+              #FFFFFF;
+}
+
+.shadow-soft {
+  box-shadow: 0 2px 12px -2px rgba(15, 23, 42, 0.05), 0 1px 4px -1px rgba(15, 23, 42, 0.03);
+}
+
+.shadow-card {
+  box-shadow: 0 8px 24px -4px rgba(13, 148, 136, 0.06), 0 2px 8px -2px rgba(15, 23, 42, 0.04);
+}
+
+/* 16-Line Mushaf Authentic Lines */
+.mushaf-page {
+  background: #FFFDF9;
+  border: 2px solid #E2D9C8;
+  box-shadow: inset 0 0 0 5px #FAF6EE, 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+.mushaf-line {
+  border-bottom: 1px dashed #E5DEC9;
+  padding: 0.4rem 0.75rem;
+  text-align: justify;
+  text-align-last: center;
+  direction: rtl;
+}
+.mushaf-line:last-child {
+  border-bottom: none;
+}
+
+/* Tajweed Color Coding Classes */
+.tj-ghunnah { color: #DC2626; font-weight: 600; } /* Red: Ghunnah / Nasalization */
+.tj-qalqalah { color: #0284C7; font-weight: 600; } /* Blue: Qalqalah Echo */
+.tj-ikhfa { color: #0D9488; font-weight: 600; }    /* Teal/Green: Ikhfa */
+.tj-madd { color: #D97706; font-weight: 600; }     /* Warm Amber: Madd Stretch */
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #F1F5F9; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #0D9488; }
+
+/* Floating Reaction Animation */
+@keyframes floatUpFade {
+  0% { transform: translateY(0) scale(0.85); opacity: 0; }
+  20% { transform: translateY(-18px) scale(1.05); opacity: 1; }
+  80% { transform: translateY(-75px) scale(1); opacity: 0.95; }
+  100% { transform: translateY(-110px) scale(0.9); opacity: 0; }
+}
+.floating-reaction {
+  animation: floatUpFade 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Tasbeeh Ripple Effect */
+@keyframes pulseRing {
+  0% { transform: scale(0.95); opacity: 0.7; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+.tasbeeh-ripple {
+  animation: pulseRing 0.5s ease-out forwards;
+}
+
+/* Print CSS (@media print) for A4 Invoices, Certificates, and Salary Slips */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+  }
+  #app-shell,
+  #desktop-sidebar,
+  #mobile-bottom-nav,
+  #top-header,
+  #modal-backdrop,
+  #toast-container,
+  .no-print {
+    display: none !important;
+  }
+  #printable-area {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+  }
+}

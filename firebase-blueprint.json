@@ -1,0 +1,747 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Zero-trust user profile storing role (student, teacher, admin), approval/suspension status, unique locked WhatsApp number, and admin-controlled fee status.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "description": "Normalized email address of the user.",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Sanitized full name of the user.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Normalized E.164 WhatsApp/phone number.",
+          "minLength": 9,
+          "maxLength": 20
+        },
+        "phoneLockId": {
+          "type": "string",
+          "description": "Digits-only document ID in phoneLocks enforcing unique phone numbers.",
+          "minLength": 8,
+          "maxLength": 15,
+          "pattern": "^[0-9]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "teacher", "admin"],
+          "description": "Assigned role (public signup restricted strictly to student or teacher)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "pending", "suspended", "rejected"],
+          "description": "Account lifecycle status; teachers start pending until admin approval."
+        },
+        "feeStatus": {
+          "type": "string",
+          "enum": ["unpaid", "paid", "overdue"],
+          "description": "Admin-managed tuition fee status (immutable to self-update)."
+        },
+        "discount": {
+          "type": "number",
+          "description": "Admin-managed tuition discount percentage (0-90)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "displayName",
+        "phone",
+        "phoneLockId",
+        "role",
+        "status",
+        "feeStatus",
+        "discount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PhoneLock": {
+      "title": "PhoneLock",
+      "description": "Write-once unique phone/WhatsApp lock preventing duplicate accounts without exposing PII publicly.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user claiming this phone lock.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "phoneNormalized": {
+          "type": "string",
+          "description": "Canonical E.164 phone representation.",
+          "minLength": 9,
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["ownerId", "phoneNormalized", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only security audit event log readable exclusively by Admin.",
+      "type": "object",
+      "properties": {
+        "actorUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the actor creating the log entry.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorEmail": {
+          "type": "string",
+          "description": "Email address of the actor.",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "USER_REGISTERED",
+            "GOOGLE_PROFILE_COMPLETED",
+            "TEACHER_APPROVED",
+            "TEACHER_REJECTED",
+            "USER_SUSPENDED",
+            "USER_REACTIVATED",
+            "FEE_UPDATED",
+            "PASSWORD_CHANGED"
+          ],
+          "description": "Categorized security event type."
+        },
+        "targetUid": {
+          "type": "string",
+          "description": "UID of the affected account.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "details": {
+          "type": "string",
+          "description": "Sanitized human-readable summary of the security event.",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the event."
+        }
+      },
+      "required": ["actorUid", "actorEmail", "eventType", "targetUid", "details", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-provisioned admin lookup marker document.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role marker."
+        }
+      },
+      "required": ["role"]
+    },
+    "AcademyState": {
+      "title": "AcademyState",
+      "description": "Master global state document for Noorly Global Quran Academy managed by Admin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the administrator who last updated the state.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "payloadJson": {
+          "type": "string",
+          "description": "Serialized academy directory and settings snapshot.",
+          "minLength": 2,
+          "maxLength": 500000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["ownerId", "payloadJson", "createdAt", "updatedAt"]
+    },
+    "TrialLead": {
+      "title": "TrialLead",
+      "description": "3-day free trial class booking submitted by an active verified user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the authenticated user submitting the lead.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Student full name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "course": {
+          "type": "string",
+          "description": "Selected course track.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "country": {
+          "type": "string",
+          "description": "Country or timezone.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Assigned", "Converted"],
+          "description": "Current onboarding status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["ownerId", "name", "course", "country", "status", "createdAt", "updatedAt"]
+    },
+    "LiveRoom": {
+      "title": "LiveRoom",
+      "description": "Isolated WebRTC P2P classroom signaling room for a specific Teacher-Student pair.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "callerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "connected", "ended"]
+        },
+        "teacherCameraOn": {
+          "type": "boolean"
+        },
+        "teacherPurdahMode": {
+          "type": "boolean"
+        },
+        "studentCameraOn": {
+          "type": "boolean"
+        },
+        "studentPurdahMode": {
+          "type": "boolean"
+        },
+        "offerSdp": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30000
+        },
+        "answerSdp": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "roomId",
+        "teacherId",
+        "studentId",
+        "callerUid",
+        "teacherName",
+        "studentName",
+        "status",
+        "teacherCameraOn",
+        "teacherPurdahMode",
+        "studentCameraOn",
+        "studentPurdahMode",
+        "offerSdp",
+        "answerSdp",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IceCandidate": {
+      "title": "IceCandidate",
+      "description": "WebRTC ICE candidate exchanged inside a LiveRoom subcollection.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "candidate": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4000
+        },
+        "sdpMid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "sdpMLineIndex": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["roomId", "senderUid", "candidate", "sdpMid", "sdpMLineIndex", "createdAt"]
+    },
+    "LiveBoardState": {
+      "title": "LiveBoardState",
+      "description": "Real-time synchronized Quran/Qaida live board state, normalized vector pen strokes, and Tajweed cues.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "course": {
+          "type": "string",
+          "enum": ["qaida", "nazra", "hifz", "tafseer"]
+        },
+        "surahNum": {
+          "type": "number"
+        },
+        "juzNum": {
+          "type": "number"
+        },
+        "qaidaLessonId": {
+          "type": "number"
+        },
+        "activeAyahNum": {
+          "type": "number"
+        },
+        "hifzMasked": {
+          "type": "boolean"
+        },
+        "scrollTopRatio": {
+          "type": "number"
+        },
+        "strokesJson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120000
+        },
+        "latestCueId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "latestCueText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "latestCueBgClass": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "roomId",
+        "updatedByUid",
+        "course",
+        "surahNum",
+        "juzNum",
+        "qaidaLessonId",
+        "activeAyahNum",
+        "hifzMasked",
+        "scrollTopRatio",
+        "strokesJson",
+        "latestCueId",
+        "latestCueText",
+        "latestCueBgClass",
+        "updatedAt"
+      ]
+    },
+    "StudentProgress": {
+      "title": "StudentProgress",
+      "description": "Authoritative Last Sabaq, Sabqi, Manzil, and teacher evaluation record for a student.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "teacherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "course": {
+          "type": "string",
+          "enum": ["qaida", "nazra", "hifz", "tafseer"]
+        },
+        "parahNum": {
+          "type": "number"
+        },
+        "surahNum": {
+          "type": "number"
+        },
+        "surahName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "fromAyah": {
+          "type": "number"
+        },
+        "toAyah": {
+          "type": "number"
+        },
+        "qaidaLessonId": {
+          "type": "number"
+        },
+        "sabqiStatus": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "manzilStatus": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "lastRemarks": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 350
+        },
+        "lastRating": {
+          "type": "number"
+        },
+        "totalSessionsCompleted": {
+          "type": "number"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "studentName",
+        "teacherId",
+        "teacherName",
+        "course",
+        "parahNum",
+        "surahNum",
+        "surahName",
+        "fromAyah",
+        "toAyah",
+        "qaidaLessonId",
+        "sabqiStatus",
+        "manzilStatus",
+        "lastRemarks",
+        "lastRating",
+        "totalSessionsCompleted",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClassSession": {
+      "title": "ClassSession",
+      "description": "Completed live class session log storing Sabaq, Sabqi, Manzil, attendance, duration, and Tajweed rating.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "teacherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "course": {
+          "type": "string",
+          "enum": ["qaida", "nazra", "hifz", "tafseer"]
+        },
+        "parahNum": {
+          "type": "number"
+        },
+        "surahNum": {
+          "type": "number"
+        },
+        "surahName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "fromAyah": {
+          "type": "number"
+        },
+        "toAyah": {
+          "type": "number"
+        },
+        "qaidaLessonId": {
+          "type": "number"
+        },
+        "sabqiStatus": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "manzilStatus": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "attendance": {
+          "type": "string",
+          "enum": ["Present", "Late", "Absent"]
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "tajweedRating": {
+          "type": "number"
+        },
+        "homeworkRemarks": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 350
+        },
+        "cuesCount": {
+          "type": "number"
+        },
+        "completedAtIso": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sessionId",
+        "roomId",
+        "studentId",
+        "studentName",
+        "teacherId",
+        "teacherName",
+        "course",
+        "parahNum",
+        "surahNum",
+        "surahName",
+        "fromAyah",
+        "toAyah",
+        "qaidaLessonId",
+        "sabqiStatus",
+        "manzilStatus",
+        "attendance",
+        "durationMinutes",
+        "tajweedRating",
+        "homeworkRemarks",
+        "cuesCount",
+        "completedAtIso",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Stores verified student, teacher, and administrator profiles with RBAC status & feeStatus."
+    },
+    "/phoneLocks/{phoneId}": {
+      "schema": "PhoneLock",
+      "description": "Atomic unique phone/WhatsApp reservation collection blocking duplicate accounts and public reads."
+    },
+    "/auditLogs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Append-only security audit trail readable exclusively by Admin."
+    },
+    "/admins/{adminId}": {
+      "schema": "AdminRecord",
+      "description": "Server-provisioned administrator UID lookup table."
+    },
+    "/academy_state/{docId}": {
+      "schema": "AcademyState",
+      "description": "Master global academy configuration and directory snapshot."
+    },
+    "/trial_leads/{leadId}": {
+      "schema": "TrialLead",
+      "description": "Trial class bookings created by verified active users."
+    },
+    "/liveRooms/{roomId}": {
+      "schema": "LiveRoom",
+      "description": "Isolated WebRTC P2P classroom signaling rooms accessible only to assigned teacher, assigned student, or Admin."
+    },
+    "/liveRooms/{roomId}/iceCandidates/{candidateId}": {
+      "schema": "IceCandidate",
+      "description": "WebRTC ICE candidates for an isolated classroom room."
+    },
+    "/liveRooms/{roomId}/boardState/{stateId}": {
+      "schema": "LiveBoardState",
+      "description": "Real-time synchronized Quran/Qaida live board state, vector pen strokes, and Tajweed cues."
+    },
+    "/studentProgress/{studentId}": {
+      "schema": "StudentProgress",
+      "description": "Authoritative Last Sabaq, Sabqi, Manzil, and evaluation records for each student."
+    },
+    "/classSessions/{sessionId}": {
+      "schema": "ClassSession",
+      "description": "Completed live class session history records for Student and Teacher portals."
+    }
+  }
+}

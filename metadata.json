@@ -1,0 +1,12 @@
+{
+  "name": "Remix Noorly Global Quran Academy",
+  "description": "Worldwide Online Quran, Tajweed, Hifz \u0026 Islamic Learning Platform with Live Classroom, Worship Hub, Family Portal \u0026 Executive Admin Control.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

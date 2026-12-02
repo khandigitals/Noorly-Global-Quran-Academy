@@ -1,0 +1,47 @@
+import './index.css';
+import firebaseAppletConfig from '../firebase-applet-config.json';
+import {
+  ensureFirebaseInitialized,
+  validateAndDiagnoseFirebaseAppletConfig,
+} from './firebase';
+import { initExecutiveAdminControl } from './adminControl';
+import { mountZeroTrustAuthModal } from './components/ZeroTrustAuthModal';
+import { mountPortalSecurityGate } from './components/PortalSecurityGate';
+import { mountStudentDailyStreak } from './components/StudentDailyStreak';
+import { mountStudentQrAttendanceScanner } from './components/StudentQrAttendanceScanner';
+import { mountStudentProgressDashboard } from './components/StudentProgressDashboard';
+import { mountStudentAnalyticsDashboard } from './components/StudentAnalyticsDashboard';
+import { mountStudentMilestonesSection } from './components/StudentMilestonesSection';
+import { mountWorshipPrayerNotificationSystem } from './components/WorshipPrayerNotificationCenter.tsx';
+import { mountWorshipDailyHadithAyahSection } from './components/WorshipDailyHadithAyahSection';
+import { mountLiveClassroomRealtimeController } from './components/LiveClassroomRealtimeController';
+import { initializeSubscriptionFeeEngine } from './services/subscriptionFeeService';
+import { mountSubscriptionFeeControlCenter } from './components/SubscriptionFeeControlCenter';
+import { mountTeacherAttendancePayrollCenter } from './components/TeacherAttendancePayrollCenter';
+
+const configDiagnostics = validateAndDiagnoseFirebaseAppletConfig(firebaseAppletConfig);
+
+function bootEnhancements() {
+  ensureFirebaseInitialized(configDiagnostics.normalizedConfig);
+  initializeSubscriptionFeeEngine();
+  initExecutiveAdminControl();
+  mountZeroTrustAuthModal();
+  mountPortalSecurityGate();
+  mountSubscriptionFeeControlCenter();
+  mountTeacherAttendancePayrollCenter();
+  mountStudentDailyStreak();
+  mountStudentQrAttendanceScanner();
+  mountStudentAnalyticsDashboard();
+  mountStudentMilestonesSection();
+  mountStudentProgressDashboard();
+  mountWorshipPrayerNotificationSystem();
+  mountWorshipDailyHadithAyahSection();
+  mountLiveClassroomRealtimeController();
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', bootEnhancements);
+} else {
+  bootEnhancements();
+}
+
