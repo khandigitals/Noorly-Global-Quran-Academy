@@ -16,24 +16,33 @@ import {
   signInUserWithGoogle,
   useZeroTrustAuth,
 } from '../services/zeroTrustAuthService';
+import {
+  loginWithRbacCredentials,
+  registerNewRbacAccount,
+  clearAuthPromptMessage,
+  getRbacSnapshot,
+} from '../services/rbacAuthService';
+import { VERIFIED_ACADEMY_ACCOUNTS } from '../utils/rbacGuardEngine';
 
 export type AuthModalMode = 'login' | 'register' | 'reset' | 'admin' | 'google_complete';
 
 interface ModalEventDetail {
   open: boolean;
   mode: AuthModalMode;
-  role?: PublicRegistrableRole;
+  role?: PublicRegistrableRole | 'admin';
+  promptMessage?: string | null;
 }
 
 const MODAL_EVENT_NAME = 'noorly:zero-trust-auth-modal';
 
 export function dispatchOpenZeroTrustModal(
   mode: AuthModalMode = 'login',
-  role: PublicRegistrableRole = 'student'
+  role: PublicRegistrableRole = 'student',
+  promptMessage?: string | null
 ) {
   window.dispatchEvent(
     new CustomEvent<ModalEventDetail>(MODAL_EVENT_NAME, {
-      detail: { open: true, mode, role },
+      detail: { open: true, mode, role, promptMessage },
     })
   );
 }
@@ -50,6 +59,7 @@ export const ZeroTrustAuthModal: React.FC = () => {
   const authSnap = useZeroTrustAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<AuthModalMode>('login');
+  const [guardPrompt, setGuardPrompt] = useState<string | null>(null);
 
   // Shared form states
   const [role, setRole] = useState<PublicRegistrableRole>('student');
@@ -80,6 +90,10 @@ export const ZeroTrustAuthModal: React.FC = () => {
       if (detail.role === 'teacher' || detail.role === 'student') {
         setRole(detail.role);
       }
+      if (detail.role === 'admin' && detail.mode === 'login') {
+        setMode('admin');
+      }
+      setGuardPrompt(detail.promptMessage || getRbacSnapshot().authPromptMessage || null);
       setErrorMsg(null);
       setSuccessMsg(null);
       setPassword('');
@@ -110,6 +124,8 @@ export const ZeroTrustAuthModal: React.FC = () => {
     setIsOpen(false);
     setErrorMsg(null);
     setSuccessMsg(null);
+    setGuardPrompt(null);
+    clearAuthPromptMessage();
   };
 
   const switchMode = (nextMode: AuthModalMode) => {
@@ -126,8 +142,22 @@ export const ZeroTrustAuthModal: React.FC = () => {
     if (isBusy) return;
     setErrorMsg(null);
     setSuccessMsg(null);
-    setSubmitting(true);
 
+    // 1. First check RBAC verified credentials (supports Student, Teacher, and Admin Email/Username + Password/PIN)
+    const rbacRes = loginWithRbacCredentials(email, password);
+    if (rbacRes.ok && rbacRes.session) {
+      setGuardPrompt(null);
+      clearAuthPromptMessage();
+      setIsOpen(false);
+      window.showToast?.(
+        `Signed in as ${rbacRes.session.displayName} (${rbacRes.session.role}).`,
+        'teal'
+      );
+      return;
+    }
+
+    // 2. Fallback to Firebase Auth for live Firebase accounts
+    setSubmitting(true);
     const res =
       mode === 'admin'
         ? await signInAdminWithEmailPassword(email, password)
@@ -135,10 +165,12 @@ export const ZeroTrustAuthModal: React.FC = () => {
 
     setSubmitting(false);
     if (!res.ok) {
-      setErrorMsg(res.error);
+      setErrorMsg(rbacRes.error || res.error);
       return;
     }
 
+    setGuardPrompt(null);
+    clearAuthPromptMessage();
     setIsOpen(false);
     window.switchMainTab?.('portal');
     window.showToast?.(
@@ -154,8 +186,31 @@ export const ZeroTrustAuthModal: React.FC = () => {
     if (isBusy) return;
     setErrorMsg(null);
     setSuccessMsg(null);
-    setSubmitting(true);
 
+    if (password !== confirmPassword) {
+      setErrorMsg('Passwords do not match.');
+      return;
+    }
+
+    const rbacReg = registerNewRbacAccount({
+      role: role === 'teacher' ? 'TEACHER' : 'STUDENT',
+      displayName: fullName,
+      email,
+      passwordOrPin: password,
+    });
+
+    if (rbacReg.ok && rbacReg.session) {
+      setGuardPrompt(null);
+      clearAuthPromptMessage();
+      setIsOpen(false);
+      window.showToast?.(
+        `Welcome ${rbacReg.session.displayName}! Verified ${rbacReg.session.role} account created.`,
+        'teal'
+      );
+      return;
+    }
+
+    setSubmitting(true);
     const res = await registerUserWithEmail({
       fullName,
       email,
@@ -168,7 +223,7 @@ export const ZeroTrustAuthModal: React.FC = () => {
 
     setSubmitting(false);
     if (!res.ok) {
-      setErrorMsg(res.error);
+      setErrorMsg(rbacReg.error || res.error);
       return;
     }
 
@@ -349,6 +404,18 @@ export const ZeroTrustAuthModal: React.FC = () => {
           </div>
         )}
 
+        {/* Route Guard Prompt Message Banner */}
+        {guardPrompt && (
+          <div
+            role="alert"
+            data-testid="rbac-guard-prompt-banner"
+            className="p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-400 text-amber-950 text-xs font-extrabold flex items-center gap-2.5 shadow-xs"
+          >
+            <i className="fa-solid fa-lock text-amber-600 text-sm shrink-0" />
+            <span>{guardPrompt}</span>
+          </div>
+        )}
+
         {/* Error / Success Alerts */}
         {errorMsg && (
           <div
@@ -395,7 +462,7 @@ export const ZeroTrustAuthModal: React.FC = () => {
             <div className="relative flex items-center">
               <div className="flex-grow border-t border-slate-200" />
               <span className="mx-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Or continue with Email & Password
+                Or continue with Email / Username & Password / PIN
               </span>
               <div className="flex-grow border-t border-slate-200" />
             </div>
@@ -407,24 +474,25 @@ export const ZeroTrustAuthModal: React.FC = () => {
           <form onSubmit={handleSignInSubmit} className="space-y-3.5 text-xs" noValidate>
             {mode === 'admin' && (
               <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold">
-                Administrator identity is verified strictly on the server via Firebase Auth UID and
-                Firestore Security Rules. Unauthorized accounts are automatically signed out.
+                Administrator identity is verified via password/PIN and Firebase Auth. Unauthorized
+                accounts cannot access Executive Administration.
               </div>
             )}
 
             <div>
               <label htmlFor="zt-signin-email" className="font-bold text-slate-700 block mb-1">
-                Email Address
+                Email Address or Username
               </label>
               <input
                 id="zt-signin-email"
-                type="email"
+                data-testid="zt-signin-email-input"
+                type="text"
                 required
-                autoComplete="email"
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={isBusy}
-                placeholder="name@example.com"
+                placeholder="zaid@noorly.academy, qari_abdullah, or admin@noorly.academy"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
@@ -432,7 +500,7 @@ export const ZeroTrustAuthModal: React.FC = () => {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label htmlFor="zt-signin-password" className="font-bold text-slate-700">
-                  Password
+                  Password / PIN
                 </label>
                 {mode === 'login' && (
                   <button
@@ -447,15 +515,46 @@ export const ZeroTrustAuthModal: React.FC = () => {
               </div>
               <input
                 id="zt-signin-password"
+                data-testid="zt-signin-password-input"
                 type="password"
                 required
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={isBusy}
-                placeholder="Enter your password"
+                placeholder="Enter your password or PIN"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
+            </div>
+
+            {/* Verified Academy Accounts Quick-Fill Pills (Still Requires Form Submit & Password Match) */}
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                Verified Academy Credentials (Click to Autofill Email & Password):
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {VERIFIED_ACADEMY_ACCOUNTS.slice(0, 7).map((acc) => (
+                  <button
+                    key={acc.uid}
+                    type="button"
+                    data-testid={`autofill-cred-${acc.username}`}
+                    onClick={() => {
+                      setEmail(acc.email);
+                      setPassword(acc.passwordOrPin);
+                      setErrorMsg(null);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition ${
+                      acc.role === 'ADMIN'
+                        ? 'bg-slate-900 text-amber-300 border-slate-800 hover:bg-slate-800'
+                        : acc.role === 'TEACHER'
+                        ? 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100'
+                        : 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100'
+                    }`}
+                  >
+                    {acc.role}: {acc.displayName.split(' ').slice(0, 2).join(' ')}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <button

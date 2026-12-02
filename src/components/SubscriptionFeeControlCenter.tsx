@@ -40,6 +40,12 @@ import {
   maskEmailForTeacher,
 } from '../utils/subscriptionFeeEngine';
 import { detectTeacherVideoRoomEarlyJoinAndNotifyStudent } from '../services/teacherAttendancePayrollService';
+import {
+  getRbacSnapshot,
+  subscribeRbacAuth,
+  type RbacAuthSnapshot,
+} from '../services/rbacAuthService';
+import { hasAccess } from '../utils/rbacGuardEngine';
 
 const CLOUD_FUNCTION_CRON_SNIPPET = `/**
  * READY-TO-DEPLOY FIREBASE CLOUD FUNCTION / NODE CRON
@@ -163,6 +169,7 @@ function ensurePortalHost(hostId: string, parentSelector: string, prepend = true
 
 export const SubscriptionFeeControlCenter: React.FC = () => {
   const [sysState, setSysState] = useState<SubscriptionFeeSystemState>(() => getSubscriptionFeeState());
+  const [rbacSnap, setRbacSnap] = useState<RbacAuthSnapshot>(() => getRbacSnapshot());
   const [activeStudentId, setActiveStudentId] = useState<string>(() => getActivePortalStudentId());
 
   // Payment modal state
@@ -187,6 +194,12 @@ export const SubscriptionFeeControlCenter: React.FC = () => {
   const [studioPortalHost, setStudioPortalHost] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
+    const unsubRbac = subscribeRbacAuth((next) => {
+      setRbacSnap({ ...next });
+      if (next.currentUser?.role === 'STUDENT' && next.currentUser.studentId) {
+        setActiveStudentId(next.currentUser.studentId);
+      }
+    });
     const unsub = subscribeSubscriptionFeeState((next) => {
       setSysState({ ...next });
     });
@@ -204,6 +217,12 @@ export const SubscriptionFeeControlCenter: React.FC = () => {
     const win = window as unknown as Record<string, unknown>;
     const originalSwitchStudent = win.switchStudentProfile as ((id: string) => void) | undefined;
     win.switchStudentProfile = (studentId: string) => {
+      const currRbac = getRbacSnapshot();
+      // If logged in as a STUDENT, prevent switching to another student's profile
+      if (currRbac.role === 'STUDENT' && currRbac.currentUser?.studentId) {
+        setActiveStudentId(currRbac.currentUser.studentId);
+        return;
+      }
       if (win.appState && typeof win.appState === 'object') {
         (win.appState as { activeStudent?: string }).activeStudent = studentId;
       }
@@ -235,6 +254,7 @@ export const SubscriptionFeeControlCenter: React.FC = () => {
     }
 
     return () => {
+      unsubRbac();
       unsub();
       window.clearInterval(pollId);
     };
@@ -489,35 +509,15 @@ export const SubscriptionFeeControlCenter: React.FC = () => {
             Strict Subscription & Trial State Machine
           </span>
           <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-            Student Fee & Classroom Access Gate
+            Student Fee & Classroom Access Gate ({activeSub.studentName})
           </h3>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
-            Test Sample Student States:
+          <span className="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-700 text-white border border-emerald-600 shadow-sm flex items-center gap-1.5">
+            <i className="fa-solid fa-user-lock"></i>
+            <span>Isolated Student Account: {activeSub.studentName}</span>
           </span>
-          {sysState.subscriptions.map((sub) => {
-            const isSelected = sub.studentId === activeSub.studentId;
-            return (
-              <button
-                key={sub.studentId}
-                type="button"
-                data-testid={`switch-sample-student-${sub.studentId}`}
-                onClick={() => handleSelectActiveStudent(sub.studentId)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
-                  isSelected
-                    ? 'bg-emerald-700 text-white border-emerald-600 shadow-sm'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-emerald-500'
-                }`}
-              >
-                <span>{sub.studentName}</span>
-                <span className={`px-1.5 py-0.5 rounded text-[10px] border ${formatBadgeColor(sub.status)}`}>
-                  {sub.status}
-                </span>
-              </button>
-            );
-          })}
         </div>
       </div>
 
@@ -1652,13 +1652,23 @@ export const SubscriptionFeeControlCenter: React.FC = () => {
 
   return (
     <>
-      {studentPortalHost && createPortal(renderStudentPortalModule(), studentPortalHost)}
-      {teacherPortalHost && createPortal(renderTeacherPortalModule(), teacherPortalHost)}
-      {adminPortalHost && createPortal(renderAdminFeeDashboardModule(), adminPortalHost)}
-      {studioPortalHost && createPortal(renderStudioPreMountGate(), studioPortalHost)}
+      {hasAccess(rbacSnap.role, 'STUDENT_PORTAL') &&
+        studentPortalHost &&
+        createPortal(renderStudentPortalModule(), studentPortalHost)}
+      {hasAccess(rbacSnap.role, 'TEACHER_PORTAL') &&
+        teacherPortalHost &&
+        createPortal(renderTeacherPortalModule(), teacherPortalHost)}
+      {hasAccess(rbacSnap.role, 'ADMIN_PORTAL') &&
+        adminPortalHost &&
+        createPortal(renderAdminFeeDashboardModule(), adminPortalHost)}
+      {rbacSnap.role !== 'GUEST' &&
+        studioPortalHost &&
+        createPortal(renderStudioPreMountGate(), studioPortalHost)}
 
-      {/* FEE PAYMENT & AUTO-UNLOCK MODAL */}
-      {paymentStudent && (
+      {/* FEE PAYMENT & AUTO-UNLOCK MODAL (Strictly for Student or Admin) */}
+      {paymentStudent &&
+        (hasAccess(rbacSnap.role, 'STUDENT_OWN_BILLING') ||
+          hasAccess(rbacSnap.role, 'ADMIN_FEE_APPROVALS')) && (
         <div
           data-testid="student-fee-payment-modal"
           className="fixed inset-0 z-[120] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
@@ -2013,50 +2023,6 @@ export function mountSubscriptionFeeControlCenter(): void {
     rootEl = document.createElement('div');
     rootEl.id = 'subscription-fee-control-master-root';
     document.body.appendChild(rootEl);
-  }
-
-  const win = window as unknown as Record<string, unknown>;
-  if (!win.__feeAutoLockHooksInstalled) {
-    win.__feeAutoLockHooksInstalled = true;
-
-    const origSwitchPortalRole = win.switchPortalRole as ((role: string) => void) | undefined;
-    win.switchPortalRole = (role: string) => {
-      runAutoLockEvaluationPass(new Date());
-      if (win.appState && typeof win.appState === 'object') {
-        (win.appState as { portalRole?: string }).portalRole = role;
-      }
-      if (typeof origSwitchPortalRole === 'function') {
-        origSwitchPortalRole(role);
-      }
-      ['student', 'teacher', 'admin'].forEach((r) => {
-        document.getElementById(`portal-view-${r}`)?.classList.toggle('hidden', r !== role);
-      });
-      document.querySelectorAll('.portal-role-tab').forEach((btn) => {
-        const isMatch = btn.getAttribute('data-prole') === role;
-        btn.className = isMatch
-          ? 'portal-role-tab px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-sm transition'
-          : 'portal-role-tab px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition';
-      });
-      if (role === 'admin') {
-        document.getElementById('admin-auth-gate')?.classList.add('hidden');
-        document.getElementById('admin-unlocked-workspace')?.classList.remove('hidden');
-      }
-    };
-
-    const origSwitchTab = win.switchTab as ((tabId: string) => void) | undefined;
-    win.switchTab = (tabId: string) => {
-      runAutoLockEvaluationPass(new Date());
-      if (tabId === 'studio') {
-        verifyPreMountVideoRoom();
-      }
-      if (typeof origSwitchTab === 'function') {
-        origSwitchTab(tabId);
-      } else {
-        ['home', 'worship', 'studio', 'portal'].forEach((t) => {
-          document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tabId);
-        });
-      }
-    };
   }
 
   createRoot(rootEl).render(

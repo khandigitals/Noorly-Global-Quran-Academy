@@ -43,6 +43,12 @@ import {
   maskEmailForTeacher,
   maskPhoneNumberForTeacher,
 } from '../utils/subscriptionFeeEngine';
+import {
+  getRbacSnapshot,
+  subscribeRbacAuth,
+  type RbacAuthSnapshot,
+} from '../services/rbacAuthService';
+import { hasAccess } from '../utils/rbacGuardEngine';
 
 function formatAttendanceBadge(status: AttendanceStatus): string {
   switch (status) {
@@ -97,6 +103,7 @@ export const TeacherAttendancePayrollCenter: React.FC = () => {
   const [tpState, setTpState] = useState<TeacherAttendancePayrollState>(() =>
     getTeacherAttendancePayrollState()
   );
+  const [rbacSnap, setRbacSnap] = useState<RbacAuthSnapshot>(() => getRbacSnapshot());
   const [feeState, setFeeState] = useState(() => getSubscriptionFeeState());
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
@@ -121,6 +128,12 @@ export const TeacherAttendancePayrollCenter: React.FC = () => {
   const [adminHost, setAdminHost] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
+    const unsubRbac = subscribeRbacAuth((next) => {
+      setRbacSnap({ ...next });
+      if (next.currentUser?.role === 'TEACHER' && next.currentUser.teacherId) {
+        setActiveTeacherProfile(next.currentUser.teacherId);
+      }
+    });
     const unsubTp = subscribeTeacherAttendancePayrollState((next) => {
       setTpState({ ...next });
     });
@@ -175,6 +188,7 @@ export const TeacherAttendancePayrollCenter: React.FC = () => {
     }
 
     return () => {
+      unsubRbac();
       unsubTp();
       unsubFee();
       window.clearInterval(intervalId);
@@ -1499,12 +1513,18 @@ export const TeacherAttendancePayrollCenter: React.FC = () => {
 
   return (
     <>
-      {studentHost && createPortal(renderStudentEarlyJoinNotificationsPortal(), studentHost)}
-      {teacherHost && createPortal(renderTeacherAttendanceAndPayrollPortal(), teacherHost)}
-      {adminHost && createPortal(renderAdminAttendanceAndPayrollModule(), adminHost)}
+      {hasAccess(rbacSnap.role, 'STUDENT_PORTAL') &&
+        studentHost &&
+        createPortal(renderStudentEarlyJoinNotificationsPortal(), studentHost)}
+      {hasAccess(rbacSnap.role, 'TEACHER_PORTAL') &&
+        teacherHost &&
+        createPortal(renderTeacherAttendanceAndPayrollPortal(), teacherHost)}
+      {hasAccess(rbacSnap.role, 'ADMIN_PORTAL') &&
+        adminHost &&
+        createPortal(renderAdminAttendanceAndPayrollModule(), adminHost)}
 
-      {/* 1-CLICK ASSIGN SUBSTITUTE TEACHER (BADAL USTAZ) MODAL */}
-      {targetSubSession && (
+      {/* 1-CLICK ASSIGN SUBSTITUTE TEACHER (BADAL USTAZ) MODAL (Admin Only) */}
+      {hasAccess(rbacSnap.role, 'ADMIN_SUBSTITUTE_DISPATCH') && targetSubSession && (
         <div
           data-testid="assign-substitute-teacher-modal"
           className="fixed inset-0 z-[140] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"

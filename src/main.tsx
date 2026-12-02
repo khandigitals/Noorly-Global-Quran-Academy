@@ -18,6 +18,7 @@ import { mountLiveClassroomRealtimeController } from './components/LiveClassroom
 import { initializeSubscriptionFeeEngine } from './services/subscriptionFeeService';
 import { mountSubscriptionFeeControlCenter } from './components/SubscriptionFeeControlCenter';
 import { mountTeacherAttendancePayrollCenter } from './components/TeacherAttendancePayrollCenter';
+import { initializeRbacSecuritySystem } from './services/rbacAuthService';
 
 const configDiagnostics = validateAndDiagnoseFirebaseAppletConfig(firebaseAppletConfig);
 
@@ -25,6 +26,7 @@ function bootEnhancements() {
   ensureFirebaseInitialized(configDiagnostics.normalizedConfig);
   initializeSubscriptionFeeEngine();
   initExecutiveAdminControl();
+  initializeRbacSecuritySystem();
   mountZeroTrustAuthModal();
   mountPortalSecurityGate();
   mountSubscriptionFeeControlCenter();

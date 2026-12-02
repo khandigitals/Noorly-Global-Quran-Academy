@@ -1509,8 +1509,16 @@ export function initExecutiveAdminControl() {
 
   const origRenderStudentPortal = window.renderStudentPortal;
   window.renderStudentPortal = () => {
-    if (typeof origRenderStudentPortal === 'function') {
-      origRenderStudentPortal();
+    try {
+      if (
+        typeof origRenderStudentPortal === 'function' &&
+        document.getElementById('portal-view-student') &&
+        document.getElementById('tab-studio')
+      ) {
+        origRenderStudentPortal();
+      }
+    } catch {
+      // Safe when restricted portal nodes are detached by RBAC DOM isolation
     }
     updateStudentPortalFeeBanner();
     updateHeaderAdminAlertIndicator();

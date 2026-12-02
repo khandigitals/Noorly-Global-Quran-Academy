@@ -251,6 +251,16 @@ export function getActivePortalStudentId(): string {
   return exists ? id : 'zaid';
 }
 
+export function setActiveStudentProfile(studentId: string): void {
+  const win = window as unknown as {
+    appState?: { activeStudent?: string };
+  };
+  if (win.appState && typeof win.appState === 'object') {
+    win.appState.activeStudent = studentId;
+  }
+  persistAndNotify();
+}
+
 /**
  * 1. AUTO-LOCK ENGINE
  * Runs on every app load, portal switch, student switch, and every 60 seconds.

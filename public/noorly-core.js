@@ -5401,7 +5401,10 @@
       const target = document.getElementById('admin-fx-target')?.value || 'PKR';
       const fx = APP_STATE.fxRates[target] || APP_STATE.fxRates.PKR;
       const res = usd * fx.rate;
-      document.getElementById('admin-fx-result').textContent = `${fx.symbol}${Math.round(res).toLocaleString()}`;
+      const resEl = document.getElementById('admin-fx-result');
+      if (resEl) {
+        resEl.textContent = `${fx.symbol}${Math.round(res).toLocaleString()}`;
+      }
     }
 
     function exportAcademyDatabaseJSON() {
