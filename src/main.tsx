@@ -19,6 +19,7 @@ import { initializeSubscriptionFeeEngine } from './services/subscriptionFeeServi
 import { mountSubscriptionFeeControlCenter } from './components/SubscriptionFeeControlCenter';
 import { mountTeacherAttendancePayrollCenter } from './components/TeacherAttendancePayrollCenter';
 import { initializeRbacSecuritySystem } from './services/rbacAuthService';
+import { mountStudentTeacherHelpCenter } from './components/StudentTeacherHelpCenter';
 
 const configDiagnostics = validateAndDiagnoseFirebaseAppletConfig(firebaseAppletConfig);
 
@@ -31,6 +32,7 @@ function bootEnhancements() {
   mountPortalSecurityGate();
   mountSubscriptionFeeControlCenter();
   mountTeacherAttendancePayrollCenter();
+  mountStudentTeacherHelpCenter();
   mountStudentDailyStreak();
   mountStudentQrAttendanceScanner();
   mountStudentAnalyticsDashboard();
