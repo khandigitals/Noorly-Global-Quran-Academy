@@ -10,6 +10,8 @@ import {
   subscribeLiveClassroomState,
   type LiveClassroomRuntimeState,
 } from '../services/liveClassroomService';
+import { subscribeRbacAuth } from '../services/rbacAuthService';
+import { liveClassroomEngine } from '../services/liveClassroomEngine';
 import {
   calculateClassDurationMinutes,
   type LiveCourseKey,
@@ -661,14 +663,29 @@ export const LiveClassroomRealtimeController: React.FC = () => {
 };
 
 let liveClassroomControllerRoot: Root | null = null;
+let rbacMountSubscribed = false;
 
 export function mountLiveClassroomRealtimeController(): void {
-  const container = document.getElementById('live-classroom-sabaq-root');
-  if (!container) return;
-  if (!liveClassroomControllerRoot) {
-    liveClassroomControllerRoot = createRoot(container);
+  const tryMount = () => {
+    const container = document.getElementById('live-classroom-sabaq-root');
+    if (!container) return;
+    if (!liveClassroomControllerRoot) {
+      liveClassroomControllerRoot = createRoot(container);
+    }
+    liveClassroomControllerRoot.render(<LiveClassroomRealtimeController />);
+    liveClassroomEngine.syncLiveKitDomUi();
+  };
+
+  tryMount();
+
+  if (!rbacMountSubscribed) {
+    rbacMountSubscribed = true;
+    subscribeRbacAuth((snap) => {
+      if (snap.role !== 'GUEST') {
+        window.setTimeout(tryMount, 0);
+      }
+    });
   }
-  liveClassroomControllerRoot.render(<LiveClassroomRealtimeController />);
 }
 
 export default LiveClassroomRealtimeController;

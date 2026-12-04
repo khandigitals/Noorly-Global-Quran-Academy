@@ -46,6 +46,7 @@ import {
   type RbacAuthSnapshot,
 } from '../services/rbacAuthService';
 import { hasAccess } from '../utils/rbacGuardEngine';
+import { endActiveLiveClassroomAndInvalidateToken } from '../services/liveClassroomService';
 
 const CLOUD_FUNCTION_CRON_SNIPPET = `/**
  * READY-TO-DEPLOY FIREBASE CLOUD FUNCTION / NODE CRON
@@ -389,6 +390,7 @@ export const SubscriptionFeeControlCenter: React.FC = () => {
 
   const handleEndClassSession = (studentId: string) => {
     const res = endActiveClassAndInvalidateToken(studentId, 30);
+    void endActiveLiveClassroomAndInvalidateToken();
     showAppToast(
       `Class ended. Token ${res.invalidatedToken.roomToken} invalidated & 30m credited to verified teacher payroll.`,
       'info'

@@ -160,6 +160,13 @@ async function startServer() {
     }
   });
 
+  app.all('/api/live/*', (_req, res) => {
+    res.status(404).json({
+      error: 'Live backend active only on deployed Netlify HTTPS URL',
+      previewFallback: true,
+    });
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

@@ -15,6 +15,7 @@ import { mountStudentMilestonesSection } from './components/StudentMilestonesSec
 import { mountWorshipPrayerNotificationSystem } from './components/WorshipPrayerNotificationCenter.tsx';
 import { mountWorshipDailyHadithAyahSection } from './components/WorshipDailyHadithAyahSection';
 import { mountLiveClassroomRealtimeController } from './components/LiveClassroomRealtimeController';
+import { installLiveClassroomDomBridge } from './services/liveClassroomService';
 import { initializeSubscriptionFeeEngine } from './services/subscriptionFeeService';
 import { mountSubscriptionFeeControlCenter } from './components/SubscriptionFeeControlCenter';
 import { mountTeacherAttendancePayrollCenter } from './components/TeacherAttendancePayrollCenter';
@@ -25,6 +26,8 @@ const configDiagnostics = validateAndDiagnoseFirebaseAppletConfig(firebaseApplet
 
 function bootEnhancements() {
   ensureFirebaseInitialized(configDiagnostics.normalizedConfig);
+  installLiveClassroomDomBridge();
+  mountLiveClassroomRealtimeController();
   initializeSubscriptionFeeEngine();
   initExecutiveAdminControl();
   initializeRbacSecuritySystem();
@@ -40,7 +43,6 @@ function bootEnhancements() {
   mountStudentProgressDashboard();
   mountWorshipPrayerNotificationSystem();
   mountWorshipDailyHadithAyahSection();
-  mountLiveClassroomRealtimeController();
 }
 
 if (document.readyState === 'loading') {

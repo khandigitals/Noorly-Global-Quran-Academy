@@ -5,7 +5,6 @@ import {
   getDoc,
   getDocs,
   setDoc,
-  updateDoc,
   onSnapshot,
   serverTimestamp,
   collection,
@@ -18,11 +17,8 @@ import {
 } from '../firebase';
 import { sanitizePlainText } from '../utils/authSecurity';
 import {
-  WEBRTC_ICE_CONFIG,
-  buildClassroomShareUrl,
   buildDefaultStudentLastSabaq,
-  buildIsolatedClassroomRoomId,
-  buildQuranRecitationMediaConstraints,
+  buildLiveKitSessionRoomName,
   calculateClassDurationMinutes,
   deserializeWhiteboardStrokes,
   parseRoomIdFromSearch,
@@ -35,6 +31,7 @@ import {
   type SyncedWhiteboardStroke,
   type WebRtcConnectionStatus,
 } from '../utils/liveClassroomLogic';
+import { liveClassroomEngine } from './liveClassroomEngine';
 
 export interface LiveClassroomRuntimeState {
   roomId: string;
@@ -46,9 +43,12 @@ export interface LiveClassroomRuntimeState {
   cameraActive: boolean;
   micMuted: boolean;
   purdahMode: boolean;
+  clearAudioEnabled: boolean;
   remoteCameraActive: boolean;
   remotePurdahMode: boolean;
   audioUnlocked: boolean;
+  livekitConnected: boolean;
+  previewNotice: string | null;
   sessionStartedAtMs: number;
   lastSabaq: StudentLastSabaqProgress;
   recentSessions: CompletedClassSessionRecord[];
@@ -64,14 +64,10 @@ const LOCAL_PROGRESS_STORAGE_KEY = 'noorly_live_student_progress_v1';
 const LOCAL_SESSIONS_STORAGE_KEY = 'noorly_live_class_sessions_v1';
 
 const stateListeners = new Set<() => void>();
-let peerConnection: RTCPeerConnection | null = null;
-let localMediaStream: MediaStream | null = null;
-let remoteMediaStream: MediaStream | null = null;
 
-let roomUnsubscribe: (() => void) | null = null;
-let iceUnsubscribe: (() => void) | null = null;
 let boardUnsubscribe: (() => void) | null = null;
 let progressUnsubscribe: (() => void) | null = null;
+let engineUnsubscribe: (() => void) | null = null;
 
 let isApplyingRemoteBoardUpdate = false;
 let lastProcessedCueId = '';
@@ -150,9 +146,10 @@ const urlRoomId =
 let runtimeState: LiveClassroomRuntimeState = {
   roomId:
     urlRoomId ||
-    buildIsolatedClassroomRoomId({
-      teacherIdOrName: initialDefaultSabaq.teacherName,
-      studentIdOrName: initialStudent.id,
+    buildLiveKitSessionRoomName({
+      teacherId: initialDefaultSabaq.teacherId,
+      studentId: initialStudent.id,
+      sessionId: 'live_1',
     }),
   studentId: initialStudent.id,
   studentName: initialStudent.name,
@@ -162,9 +159,12 @@ let runtimeState: LiveClassroomRuntimeState = {
   cameraActive: false,
   micMuted: false,
   purdahMode: false,
+  clearAudioEnabled: true,
   remoteCameraActive: false,
   remotePurdahMode: false,
   audioUnlocked: false,
+  livekitConnected: false,
+  previewNotice: null,
   sessionStartedAtMs: Date.now(),
   lastSabaq: initialDefaultSabaq,
   recentSessions: loadLocalSessionHistory().filter((s) => s.studentId === initialStudent.id),
@@ -198,36 +198,15 @@ export function subscribeLiveClassroomState(listener: () => void): () => void {
 }
 
 /**
- * Keeps the existing Live Classroom status dot, text, and badges in `index.html` synchronized.
+ * Synchronizes status indicators and delegates LiveKit UI state to LiveClassroomEngine.
  */
 function syncDomStatusIndicators(): void {
   if (typeof document === 'undefined') return;
-  const dotEl = document.getElementById('webrtc-status-dot');
-  const textEl = document.getElementById('webrtc-status-text');
   const studentBadgeEl = document.getElementById('studio-student-name-badge');
-
   if (studentBadgeEl) {
     studentBadgeEl.textContent = runtimeState.studentName;
   }
-
-  if (textEl) {
-    textEl.textContent = `${runtimeState.connectionStatus}`;
-  }
-
-  if (dotEl) {
-    if (runtimeState.connectionStatus === 'Live Connected') {
-      dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
-    } else if (
-      runtimeState.connectionStatus === 'Connecting...' ||
-      runtimeState.connectionStatus === 'Reconnecting...'
-    ) {
-      dotEl.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping';
-    } else if (runtimeState.connectionStatus === 'Teacher/Student Offline') {
-      dotEl.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
-    } else {
-      dotEl.className = 'w-2.5 h-2.5 rounded-full bg-teal-500';
-    }
-  }
+  liveClassroomEngine.syncLiveKitDomUi();
 }
 
 /**
@@ -807,20 +786,13 @@ export async function saveCompletedClassSabaqAndSession(input: {
 }
 
 /**
- * Stops all local camera/microphone hardware tracks and closes the active RTCPeerConnection.
+ * Disconnects the active LiveKit WebRTC room, releases all local media hardware tracks,
+ * and cleans up active Firestore board/progress listeners.
  */
 export function cleanupLiveClassroomWebRtcAndListeners(): void {
   if (boardSyncDebounceTimer) {
     window.clearTimeout(boardSyncDebounceTimer);
     boardSyncDebounceTimer = null;
-  }
-  if (roomUnsubscribe) {
-    roomUnsubscribe();
-    roomUnsubscribe = null;
-  }
-  if (iceUnsubscribe) {
-    iceUnsubscribe();
-    iceUnsubscribe = null;
   }
   if (boardUnsubscribe) {
     boardUnsubscribe();
@@ -830,46 +802,21 @@ export function cleanupLiveClassroomWebRtcAndListeners(): void {
     progressUnsubscribe();
     progressUnsubscribe = null;
   }
-  if (peerConnection) {
-    try {
-      peerConnection.onicecandidate = null;
-      peerConnection.ontrack = null;
-      peerConnection.onconnectionstatechange = null;
-      peerConnection.close();
-    } catch {
-      // Ignore cleanup errors
-    }
-    peerConnection = null;
+  if (engineUnsubscribe) {
+    engineUnsubscribe();
+    engineUnsubscribe = null;
   }
-  if (localMediaStream) {
-    localMediaStream.getTracks().forEach((track) => {
-      try {
-        track.stop();
-      } catch {
-        // Ignore
-      }
-    });
-    localMediaStream = null;
-  }
-  remoteMediaStream = null;
+  void liveClassroomEngine.cleanupRoomAndMedia({ resetUi: true });
 }
 
 /**
- * Connects or updates the WebRTC Peer-to-Peer signaling room (`liveRooms/{roomId}`)
- * and real-time board sync (`liveRooms/{roomId}/boardState/current`).
+ * Joins/selects an isolated per-session LiveKit room (`room_${teacherId}_${studentId}_${sessionId}`)
+ * and keeps real-time board sync (`liveRooms/{roomId}/boardState/current`) & Last Sabaq active.
  */
 export async function joinIsolatedLiveClassroomRoom(params: {
   studentId: string;
   customRoomId?: string;
 }): Promise<void> {
-  if (roomUnsubscribe) {
-    roomUnsubscribe();
-    roomUnsubscribe = null;
-  }
-  if (iceUnsubscribe) {
-    iceUnsubscribe();
-    iceUnsubscribe = null;
-  }
   if (boardUnsubscribe) {
     boardUnsubscribe();
     boardUnsubscribe = null;
@@ -893,10 +840,20 @@ export async function joinIsolatedLiveClassroomRoom(params: {
   };
 
   const sabaq = await loadAndApplyStudentLastSabaq(stu.id);
-  const nextRoomId = buildIsolatedClassroomRoomId({
-    teacherIdOrName: stu.tutor || sabaq.teacherName,
-    studentIdOrName: stu.id,
-    customRoomId: params.customRoomId,
+  const nextRoomId = buildLiveKitSessionRoomName({
+    teacherId: sabaq.teacherId || stu.tutor || 'teacher',
+    studentId: stu.id,
+    sessionId: 'live_1',
+    customRoomName: params.customRoomId,
+  });
+
+  const startedAtMs = Date.now();
+  liveClassroomEngine.setRoomIdentity({
+    teacherId: sabaq.teacherId || stu.tutor || 'teacher',
+    studentId: stu.id,
+    sessionId: 'live_1',
+    customRoomName: params.customRoomId,
+    startedAtMs,
   });
 
   updateRuntimeState({
@@ -905,7 +862,7 @@ export async function joinIsolatedLiveClassroomRoom(params: {
     studentName: stu.name,
     teacherId: sabaq.teacherId,
     teacherName: stu.tutor || sabaq.teacherName,
-    sessionStartedAtMs: Date.now(),
+    sessionStartedAtMs: startedAtMs,
     lastSabaq: sabaq,
     recentSessions: loadLocalSessionHistory().filter((s) => s.studentId === stu.id),
     connectionStatus: 'Classroom Ready',
@@ -961,489 +918,78 @@ export async function joinIsolatedLiveClassroomRoom(params: {
     },
     () => {}
   );
-
-  // Subscribe to WebRTC room signaling document (`liveRooms/{roomId}`)
-  const roomRef = doc(db, 'liveRooms', nextRoomId);
-  roomUnsubscribe = onSnapshot(
-    roomRef,
-    async (snap) => {
-      if (!snap.exists()) return;
-      const data = snap.data();
-      const remoteCam = Boolean(data.teacherCameraOn || data.studentCameraOn);
-      const remotePurdah = Boolean(data.teacherPurdahMode || data.studentPurdahMode);
-
-      updateRuntimeState({
-        remoteCameraActive: remoteCam,
-        remotePurdahMode: remotePurdah,
-        connectionStatus:
-          data.status === 'connected'
-            ? 'Live Connected'
-            : data.status === 'waiting'
-            ? 'Connecting...'
-            : 'Teacher/Student Offline',
-      });
-
-      if (
-        peerConnection &&
-        data.answerSdp &&
-        !peerConnection.currentRemoteDescription &&
-        data.callerUid === user.uid
-      ) {
-        try {
-          await peerConnection.setRemoteDescription(
-            new RTCSessionDescription({
-              type: 'answer',
-              sdp: String(data.answerSdp),
-            })
-          );
-          updateRuntimeState({ connectionStatus: 'Live Connected' });
-        } catch {
-          // Ignore duplicate remote description
-        }
-      }
-    },
-    () => {}
-  );
-
-  // Subscribe to remote WebRTC ICE candidates (`liveRooms/{roomId}/iceCandidates`)
-  const iceColRef = collection(db, 'liveRooms', nextRoomId, 'iceCandidates');
-  iceUnsubscribe = onSnapshot(
-    iceColRef,
-    (snapshot) => {
-      snapshot.docChanges().forEach((change) => {
-        if (change.type === 'added') {
-          const candData = change.doc.data();
-          if (
-            peerConnection &&
-            peerConnection.remoteDescription &&
-            candData.senderUid &&
-            candData.senderUid !== user.uid &&
-            typeof candData.candidate === 'string'
-          ) {
-            try {
-              const parsedCandidate = JSON.parse(candData.candidate);
-              peerConnection.addIceCandidate(new RTCIceCandidate(parsedCandidate)).catch(() => {});
-            } catch {
-              // Ignore malformed ICE candidate
-            }
-          }
-        }
-      });
-    },
-    () => {}
-  );
 }
 
 /**
- * Starts or toggles the real WebRTC camera & microphone stream with Quran recitation audio constraints,
- * and negotiates P2P connection via Firestore `liveRooms/{roomId}` when authenticated.
+ * Connects the live audio/video session via LiveClassroomEngine -> POST /api/live/issue-token.
+ */
+export async function connectActiveLiveClassroomRoom(): Promise<boolean> {
+  return liveClassroomEngine.connectToRoom({
+    teacherId: runtimeState.teacherId,
+    studentId: runtimeState.studentId,
+    sessionId: 'live_1',
+    roomName: runtimeState.roomId,
+    enableCamera: false,
+  });
+}
+
+/**
+ * Toggles camera via LiveClassroomEngine (blocked cleanly when Purdah Mode hardware lock is active).
  */
 export async function toggleRealWebRtcCamera(): Promise<void> {
-  const localVideoEl = document.getElementById('local-webrtc-video') as HTMLVideoElement | null;
-  const veilEl = document.getElementById('purdah-veil-overlay');
-  const camBtn = document.getElementById('webrtc-cam-btn');
-
-  if (runtimeState.cameraActive) {
-    // Turn OFF camera hardware tracks completely
-    if (localMediaStream) {
-      localMediaStream.getVideoTracks().forEach((track) => {
-        track.enabled = false;
-        track.stop();
-        localMediaStream?.removeTrack(track);
-      });
-    }
-    if (localVideoEl) {
-      localVideoEl.classList.add('hidden');
-    }
-    if (veilEl) {
-      veilEl.classList.remove('hidden');
-    }
-    if (camBtn) {
-      camBtn.innerHTML = '<i class="fa-solid fa-camera"></i><span class="hidden">Turn On Camera</span>';
-      camBtn.setAttribute('title', 'Turn On Camera');
-      camBtn.setAttribute('aria-label', 'Turn On Camera');
-    }
-    if (window.APP_STATE?.webrtc) {
-      window.APP_STATE.webrtc.cameraActive = false;
-    }
-    updateRuntimeState({
-      cameraActive: false,
-      connectionStatus: localMediaStream ? 'Live Connected' : 'Classroom Ready',
-    });
-    return;
-  }
-
-  if (runtimeState.purdahMode) {
-    window.showToast?.(
-      'Purdah Mode is currently ON (Strict Audio-Only Privacy). Disable Purdah Mode first to turn on video.',
-      'amber'
-    );
-    return;
-  }
-
-  updateRuntimeState({ connectionStatus: 'Connecting...' });
-
-  try {
-    const constraints = buildQuranRecitationMediaConstraints({
-      enableVideo: true,
-      purdahMode: runtimeState.purdahMode,
-    });
-    const stream = await navigator.mediaDevices.getUserMedia(constraints);
-    localMediaStream = stream;
-
-    // Apply current mic mute state
-    stream.getAudioTracks().forEach((t) => {
-      t.enabled = !runtimeState.micMuted;
-    });
-
-    if (localVideoEl) {
-      localVideoEl.srcObject = stream;
-      localVideoEl.classList.remove('hidden');
-      await localVideoEl.play().catch(() => {});
-    }
-    if (veilEl) {
-      veilEl.classList.add('hidden');
-    }
-    if (camBtn) {
-      camBtn.innerHTML = '<i class="fa-solid fa-video-slash"></i><span class="hidden">Turn Off Camera</span>';
-      camBtn.setAttribute('title', 'Turn Off Camera');
-      camBtn.setAttribute('aria-label', 'Turn Off Camera');
-    }
-    if (window.APP_STATE?.webrtc) {
-      window.APP_STATE.webrtc.stream = stream;
-      window.APP_STATE.webrtc.cameraActive = true;
-    }
-
-    updateRuntimeState({
-      cameraActive: true,
-      connectionStatus: 'Live Connected',
-    });
-
-    await startOrUpdateWebRtcPeerSession(stream);
-    window.showToast?.(
-      'Live WebRTC camera & echo-cancelled Quran recitation microphone connected!',
-      'teal'
-    );
-  } catch {
-    // Graceful fallback to audio-only or permission message
-    try {
-      const audioOnlyStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-        video: false,
-      });
-      localMediaStream = audioOnlyStream;
-      updateRuntimeState({
-        cameraActive: false,
-        connectionStatus: 'Live Connected',
-      });
-      await startOrUpdateWebRtcPeerSession(audioOnlyStream);
-      window.showToast?.(
-        'Camera unavailable — connected in high-clarity voice-only WebRTC mode.',
-        'amber'
-      );
-    } catch {
-      updateRuntimeState({
-        cameraActive: false,
-        connectionStatus: 'Classroom Ready',
-      });
-      window.showToast?.(
-        'Camera/Microphone permission was not granted. Connected in interactive board mode.',
-        'amber'
-      );
-    }
-  }
+  await liveClassroomEngine.toggleCamera();
 }
 
 /**
- * Toggles Strict Purdah Privacy Mode:
- * When Purdah Mode is ON, immediately stops and removes all local video tracks so the camera
- * hardware light turns off completely, shows the audio-only Purdah veil, and keeps audio active.
+ * Toggles strict Purdah Mode Hardware Privacy Lock via LiveClassroomEngine.
  */
 export async function toggleRealPurdahMode(): Promise<void> {
-  const nextPurdah = !runtimeState.purdahMode;
-  const btn = document.getElementById('purdah-mode-btn');
-  const localVideoEl = document.getElementById('local-webrtc-video') as HTMLVideoElement | null;
-  const veilEl = document.getElementById('purdah-veil-overlay');
-  const camBtn = document.getElementById('webrtc-cam-btn');
-  const titleEl = document.getElementById('student-cam-placeholder-title');
-  const subEl = document.getElementById('student-cam-placeholder-sub');
-
-  if (window.APP_STATE?.webrtc) {
-    window.APP_STATE.webrtc.purdahMode = nextPurdah;
-  }
-
-  if (nextPurdah) {
-    // STRICT HARDWARE PRIVACY: Stop every video track so the physical camera LED turns off
-    if (localMediaStream) {
-      localMediaStream.getVideoTracks().forEach((videoTrack) => {
-        videoTrack.enabled = false;
-        videoTrack.stop();
-        localMediaStream?.removeTrack(videoTrack);
-      });
-    }
-    if (peerConnection) {
-      peerConnection.getSenders().forEach((sender) => {
-        if (sender.track && sender.track.kind === 'video') {
-          sender.replaceTrack(null).catch(() => {});
-        }
-      });
-    }
-    if (localVideoEl) {
-      localVideoEl.classList.add('hidden');
-    }
-    if (veilEl) {
-      veilEl.classList.remove('hidden');
-    }
-    if (titleEl) titleEl.textContent = 'Purdah Privacy Mode Active';
-    if (subEl) {
-      subEl.textContent =
-        'Camera hardware turned off • High-clarity voice-only recitation active';
-    }
-    if (camBtn) {
-      camBtn.innerHTML = '<i class="fa-solid fa-camera"></i><span class="hidden">Turn On Camera</span>';
-      camBtn.setAttribute('title', 'Turn On Camera');
-      camBtn.setAttribute('aria-label', 'Turn On Camera');
-    }
-    if (btn) {
-      btn.className = 'w-8 h-8 rounded-lg bg-teal-600 text-white text-xs font-bold flex items-center justify-center transition';
-      btn.innerHTML = '<i class="fa-solid fa-user-shield"></i><span class="hidden">Purdah Mode: On</span>';
-      btn.setAttribute('title', 'Purdah Mode: On');
-      btn.setAttribute('aria-label', 'Purdah Mode: On');
-    }
-    if (window.APP_STATE?.webrtc) {
-      window.APP_STATE.webrtc.cameraActive = false;
-    }
-
-    updateRuntimeState({
-      purdahMode: true,
-      cameraActive: false,
-    });
-    window.showToast?.(
-      'Purdah Privacy Mode is ON. Camera hardware track stopped; voice-only audio remains active.',
-      'teal'
-    );
-  } else {
-    if (titleEl) titleEl.textContent = 'Your Camera is Off';
-    if (subEl) {
-      subEl.textContent =
-        'Turn on your camera or keep Purdah Mode active for voice-only classes';
-    }
-    if (btn) {
-      btn.className =
-        'w-8 h-8 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold flex items-center justify-center transition';
-      btn.innerHTML = '<i class="fa-solid fa-user-shield"></i><span class="hidden">Purdah Mode: Off</span>';
-      btn.setAttribute('title', 'Purdah Mode: Off');
-      btn.setAttribute('aria-label', 'Purdah Mode: Off');
-    }
-    updateRuntimeState({ purdahMode: false });
-  }
+  await liveClassroomEngine.togglePurdahMode();
 }
 
 /**
- * Toggles the real WebRTC microphone audio track mute/unmute state.
+ * Toggles local LiveKit microphone track mute state.
  */
-export function toggleRealStudentMic(): void {
-  const nextMuted = !runtimeState.micMuted;
-  if (window.APP_STATE?.webrtc) {
-    window.APP_STATE.webrtc.micMuted = nextMuted;
-  }
-  if (localMediaStream) {
-    localMediaStream.getAudioTracks().forEach((track) => {
-      track.enabled = !nextMuted;
-    });
-  }
-  const btn = document.getElementById('student-mic-btn');
-  if (btn) {
-    btn.className = nextMuted
-      ? 'w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center text-xs'
-      : 'w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center text-xs';
-    btn.innerHTML = `<i class="fa-solid ${
-      nextMuted ? 'fa-microphone-slash' : 'fa-microphone'
-    }"></i>`;
-  }
-  updateRuntimeState({ micMuted: nextMuted });
-  window.showToast?.(
-    nextMuted ? 'Microphone muted.' : 'Microphone unmuted (Echo Cancellation active).',
-    nextMuted ? 'amber' : 'teal'
-  );
+export async function toggleRealStudentMic(): Promise<void> {
+  await liveClassroomEngine.toggleMicrophone();
 }
 
 /**
- * Unlocks browser audio autoplay policies so the student hears the teacher's WebRTC stream
- * and recitation audio immediately upon clicking "Hear Teacher".
+ * Toggles real-time enhanced voice isolation / noise suppression ("Clear Audio").
+ */
+export async function toggleRealClearAudio(): Promise<void> {
+  await liveClassroomEngine.toggleClearAudio();
+}
+
+/**
+ * "Hear Teacher": unlocks browser autoplay via room.startAudio() and activates remote teacher audio.
  */
 export async function unlockAndPlayTeacherAudio(): Promise<void> {
-  updateRuntimeState({ audioUnlocked: true });
-  const remoteVideoEl = document.getElementById('remote-webrtc-video') as HTMLVideoElement | null;
-  if (remoteVideoEl && remoteMediaStream && remoteMediaStream.getTracks().length > 0) {
-    remoteVideoEl.muted = false;
-    await remoteVideoEl.play().catch(() => {});
-    window.showToast?.('Teacher live audio stream unlocked and active.', 'teal');
-    return;
-  }
-
-  const w = window as unknown as Record<string, unknown>;
-  if (typeof w.__origPlayLiveClassroomCurrentAudio === 'function') {
-    (w.__origPlayLiveClassroomCurrentAudio as () => void)();
-  }
+  await liveClassroomEngine.hearTeacher();
 }
 
 /**
- * Copies the direct classroom join URL (`?roomId=XXXX`) to the clipboard.
+ * Copies the session-bound classroom URL (`?roomId=room_...`).
  */
 export async function copyIsolatedClassroomShareLink(): Promise<string> {
-  const originAndPath =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}`
-      : 'https://noorly.academy/';
-  const inviteUrl = buildClassroomShareUrl(originAndPath, runtimeState.roomId);
-
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(inviteUrl);
-    } else {
-      const tempInput = document.createElement('textarea');
-      tempInput.value = inviteUrl;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      document.execCommand('copy');
-      document.body.removeChild(tempInput);
-    }
-    window.showToast?.(
-      `Classroom join link copied (${runtimeState.roomId})! Share with your assigned student.`,
-      'teal'
-    );
-  } catch {
-    window.showToast?.(`Classroom Join Link: ${inviteUrl}`, 'teal');
-  }
-  return inviteUrl;
+  return liveClassroomEngine.copySessionShareLink(runtimeState.roomId);
 }
 
 /**
- * Establishes an RTCPeerConnection using Google STUN (+ optional TURN) servers
- * and exchanges SDP / ICE candidates via `liveRooms/{roomId}` in Firestore.
+ * Ends the class session: invokes POST /api/live/end-class to delete the LiveKit room,
+ * invalidates all tokens in Firestore, stops local tracks, and resets UI state.
  */
-async function startOrUpdateWebRtcPeerSession(stream: MediaStream): Promise<void> {
-  if (typeof RTCPeerConnection === 'undefined') return;
-
-  if (!peerConnection) {
-    peerConnection = new RTCPeerConnection(WEBRTC_ICE_CONFIG);
-
-    peerConnection.ontrack = (event) => {
-      const [remoteStream] = event.streams;
-      if (!remoteStream) return;
-      remoteMediaStream = remoteStream;
-      const remoteVideoEl = document.getElementById(
-        'remote-webrtc-video'
-      ) as HTMLVideoElement | null;
-      if (remoteVideoEl) {
-        remoteVideoEl.srcObject = remoteStream;
-        if (!runtimeState.remotePurdahMode && remoteStream.getVideoTracks().length > 0) {
-          remoteVideoEl.classList.remove('hidden');
-        }
-        remoteVideoEl.play().catch(() => {});
-      }
-      updateRuntimeState({ connectionStatus: 'Live Connected' });
-    };
-
-    peerConnection.onconnectionstatechange = () => {
-      const st = peerConnection?.connectionState;
-      if (st === 'connected') {
-        updateRuntimeState({ connectionStatus: 'Live Connected' });
-      } else if (st === 'connecting') {
-        updateRuntimeState({ connectionStatus: 'Connecting...' });
-      } else if (st === 'disconnected') {
-        updateRuntimeState({ connectionStatus: 'Reconnecting...' });
-      } else if (st === 'failed' || st === 'closed') {
-        updateRuntimeState({ connectionStatus: 'Teacher/Student Offline' });
-      }
-    };
-  }
-
-  // Attach local tracks to peerConnection
-  const existingSenders = peerConnection.getSenders();
-  stream.getTracks().forEach((track) => {
-    const matchingSender = existingSenders.find((s) => s.track?.kind === track.kind);
-    if (matchingSender) {
-      matchingSender.replaceTrack(track).catch(() => {});
-    } else {
-      peerConnection?.addTrack(track, stream);
-    }
+export async function endActiveLiveClassroomAndInvalidateToken(): Promise<{
+  ok: boolean;
+  previewFallback?: boolean;
+  message: string;
+}> {
+  return liveClassroomEngine.endClassAndInvalidateToken({
+    roomName: runtimeState.roomId,
+    teacherId: runtimeState.teacherId,
+    studentId: runtimeState.studentId,
+    durationMinutes: calculateClassDurationMinutes(runtimeState.sessionStartedAtMs),
   });
-
-  const user = auth.currentUser;
-  if (!user || !user.emailVerified) return;
-
-  const roomId = runtimeState.roomId;
-  const roomRef = doc(db, 'liveRooms', roomId);
-
-  peerConnection.onicecandidate = async (event) => {
-    if (!event.candidate || !auth.currentUser) return;
-    const candId = `ice_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    try {
-      await setDoc(doc(db, 'liveRooms', roomId, 'iceCandidates', candId), {
-        roomId,
-        senderUid: auth.currentUser.uid,
-        candidate: JSON.stringify(event.candidate.toJSON()),
-        sdpMid: String(event.candidate.sdpMid || '0'),
-        sdpMLineIndex: Number(event.candidate.sdpMLineIndex ?? 0),
-        createdAt: serverTimestamp(),
-      });
-    } catch {
-      // Ignore candidate write error if offline
-    }
-  };
-
-  try {
-    const existingRoomSnap = await getDoc(roomRef);
-    if (!existingRoomSnap.exists() || !existingRoomSnap.data()?.offerSdp) {
-      const offer = await peerConnection.createOffer();
-      await peerConnection.setLocalDescription(offer);
-
-      await setDoc(roomRef, {
-        roomId,
-        teacherId: user.uid,
-        studentId: runtimeState.studentId,
-        callerUid: user.uid,
-        teacherName: runtimeState.teacherName,
-        studentName: runtimeState.studentName,
-        status: 'waiting',
-        teacherCameraOn: runtimeState.cameraActive,
-        teacherPurdahMode: runtimeState.purdahMode,
-        studentCameraOn: runtimeState.cameraActive,
-        studentPurdahMode: runtimeState.purdahMode,
-        offerSdp: String(offer.sdp || ''),
-        answerSdp: '',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      const roomData = existingRoomSnap.data();
-      if (roomData.offerSdp && roomData.callerUid !== user.uid && !roomData.answerSdp) {
-        await peerConnection.setRemoteDescription(
-          new RTCSessionDescription({
-            type: 'offer',
-            sdp: String(roomData.offerSdp),
-          })
-        );
-        const answer = await peerConnection.createAnswer();
-        await peerConnection.setLocalDescription(answer);
-        await updateDoc(roomRef, {
-          answerSdp: String(answer.sdp || ''),
-          status: 'connected',
-          studentCameraOn: runtimeState.cameraActive,
-          studentPurdahMode: runtimeState.purdahMode,
-          updatedAt: serverTimestamp(),
-        });
-      }
-    }
-  } catch {
-    // Peer signaling stays in local P2P standby when user is not room owner
-  }
 }
 
 /**
@@ -1458,6 +1004,24 @@ export function installLiveClassroomDomBridge(): void {
   if (w.__noorlyLiveClassroomBridged) return;
   w.__noorlyLiveClassroomBridged = true;
 
+  if (!engineUnsubscribe) {
+    engineUnsubscribe = liveClassroomEngine.subscribe((snap) => {
+      updateRuntimeState({
+        roomId: snap.roomName,
+        connectionStatus: snap.connectionStatus,
+        cameraActive: snap.cameraActive,
+        micMuted: snap.micMuted,
+        purdahMode: snap.purdahMode,
+        clearAudioEnabled: snap.clearAudioEnabled,
+        remoteCameraActive: snap.remoteCameraActive,
+        remotePurdahMode: snap.purdahMode,
+        audioUnlocked: snap.audioUnlocked,
+        livekitConnected: snap.connected,
+        previewNotice: snap.previewNotice,
+      });
+    });
+  }
+
   // Save references to original functions defined in public/noorly-core.js
   w.__origSwitchLiveClassroomCourse = w.switchLiveClassroomCourse;
   w.__origChangeWhiteboardVerse = w.changeWhiteboardVerse;
@@ -1469,21 +1033,30 @@ export function installLiveClassroomDomBridge(): void {
   w.__origUndoTajweedWhiteboard = w.undoTajweedWhiteboard;
   w.__origPlayLiveClassroomCurrentAudio = w.playLiveClassroomCurrentAudio;
 
-  // 1. Media & Room Link Overrides
+  // 1. LiveKit Production Audio/Video & Room Controls
   w.toggleWebRTCCamera = () => {
-    toggleRealWebRtcCamera();
+    void toggleRealWebRtcCamera();
   };
   w.togglePurdahMode = () => {
-    toggleRealPurdahMode();
+    void toggleRealPurdahMode();
   };
   w.toggleStudentMic = () => {
-    toggleRealStudentMic();
+    void toggleRealStudentMic();
+  };
+  w.toggleClearAudioMode = () => {
+    void toggleRealClearAudio();
+  };
+  w.connectLiveClassroomSession = () => {
+    void connectActiveLiveClassroomRoom();
+  };
+  w.endLiveClassAndInvalidateToken = () => {
+    void endActiveLiveClassroomAndInvalidateToken();
   };
   w.copyClassroomInviteLink = () => {
-    copyIsolatedClassroomShareLink();
+    void copyIsolatedClassroomShareLink();
   };
   w.playLiveClassroomCurrentAudio = () => {
-    unlockAndPlayTeacherAudio();
+    void unlockAndPlayTeacherAudio();
   };
 
   // 2. Course, Surah, Juz & Ayah Board Sync Overrides

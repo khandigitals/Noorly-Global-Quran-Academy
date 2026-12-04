@@ -1186,21 +1186,31 @@
             <div id="live-classroom-sabaq-root"></div>
             <div class="grid lg:grid-cols-12 gap-6">
               <div class="lg:col-span-5 space-y-3">
-                <div class="bg-white rounded-xl px-3 py-2 border border-slate-200/80 shadow-soft flex items-center justify-between gap-2 flex-nowrap">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <span id="webrtc-status-dot" class="w-2 h-2 rounded-full bg-teal-500 shrink-0"></span>
-                    <span id="webrtc-status-text" class="text-[11px] font-bold text-slate-700 truncate">Classroom Ready</span>
-                    <button onclick="copyClassroomInviteLink()" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-teal-50 text-slate-600 hover:text-teal-700 text-[11px] font-bold transition shrink-0">
-                      <i class="fa-regular fa-copy mr-1"></i>Share Link
-                    </button>
+                <div class="bg-white rounded-xl px-3 py-2 border border-slate-200/80 shadow-soft space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span id="webrtc-status-dot" class="w-2 h-2 rounded-full bg-teal-500 shrink-0"></span>
+                      <span id="webrtc-status-text" class="text-[11px] font-bold text-slate-700 truncate">Classroom Ready</span>
+                      <button onclick="copyClassroomInviteLink()" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-teal-50 text-slate-600 hover:text-teal-700 text-[11px] font-bold transition shrink-0">
+                        <i class="fa-regular fa-copy mr-1"></i>Share Link
+                      </button>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" id="connect-livekit-btn" onclick="connectLiveClassroomSession()" aria-label="Join Live Audio" title="Join Live Audio" class="px-2.5 h-8 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-tower-broadcast"></i>
+                        <span>Join Live Audio</span>
+                      </button>
+                      <button onclick="toggleWebRTCCamera()" id="webrtc-cam-btn" aria-label="Turn On Camera" title="Turn On Camera" class="w-8 h-8 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center justify-center transition">
+                        <i class="fa-solid fa-camera"></i><span class="hidden">Turn On Camera</span>
+                      </button>
+                      <button onclick="togglePurdahMode()" id="purdah-mode-btn" aria-label="Purdah Mode: Off" title="Purdah Mode: Off" class="w-8 h-8 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold flex items-center justify-center transition">
+                        <i class="fa-solid fa-user-shield"></i><span class="hidden">Purdah Mode: Off</span>
+                      </button>
+                    </div>
                   </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button onclick="toggleWebRTCCamera()" id="webrtc-cam-btn" aria-label="Turn On Camera" title="Turn On Camera" class="w-8 h-8 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center justify-center transition">
-                      <i class="fa-solid fa-camera"></i><span class="hidden">Turn On Camera</span>
-                    </button>
-                    <button onclick="togglePurdahMode()" id="purdah-mode-btn" aria-label="Purdah Mode: Off" title="Purdah Mode: Off" class="w-8 h-8 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold flex items-center justify-center transition">
-                      <i class="fa-solid fa-user-shield"></i><span class="hidden">Purdah Mode: Off</span>
-                    </button>
+                  <div id="livekit-preview-notice" role="status" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info text-amber-600 shrink-0"></i>
+                    <span id="livekit-preview-notice-text">Live backend active only on deployed Netlify HTTPS URL</span>
                   </div>
                 </div>
 
@@ -1213,7 +1223,7 @@
                       <span class="px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-sm text-[11px] font-bold flex items-center gap-1.5">
                         Ustadh Qari Abdullah
                       </span>
-                      <span class="text-[11px] bg-teal-500/30 border border-teal-400/40 px-2 py-0.5 rounded-md font-bold">Clear Audio</span>
+                      <button type="button" id="clear-audio-toggle-btn" onclick="toggleClearAudioMode()" aria-pressed="true" class="text-[11px] bg-teal-500/30 hover:bg-teal-500/45 border border-teal-400/50 px-2 py-0.5 rounded-md font-bold text-white transition cursor-pointer">Clear Audio: ON</button>
                     </div>
 
                     <div class="my-auto flex flex-col items-center justify-center text-center z-10">
@@ -1224,9 +1234,17 @@
                       <p id="studio-teacher-lesson-label" class="text-[11px] text-slate-400">Live Course: Nazra Quran • Surah Al-Fatihah</p>
                     </div>
 
-                    <div class="flex items-center justify-between text-[11px] text-slate-300 z-10">
-                      <span><i class="fa-solid fa-wave-square text-teal-400 mr-1"></i> Voice Connected</span>
-                      <button onclick="playLiveClassroomCurrentAudio()" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold">
+                    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-300 z-10">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span><i class="fa-solid fa-wave-square text-teal-400 mr-1"></i><span id="teacher-audio-status-label">Audio Standby</span></span>
+                        <span id="teacher-audio-level-indicator" class="inline-flex items-end gap-0.5 h-3" aria-hidden="true">
+                          <span class="teacher-eq-bar w-1 h-1.5 rounded-full bg-slate-600 opacity-40 transition-all"></span>
+                          <span class="teacher-eq-bar w-1 h-2.5 rounded-full bg-slate-600 opacity-40 transition-all"></span>
+                          <span class="teacher-eq-bar w-1 h-3 rounded-full bg-slate-600 opacity-40 transition-all"></span>
+                          <span class="teacher-eq-bar w-1 h-2 rounded-full bg-slate-600 opacity-40 transition-all"></span>
+                        </span>
+                      </div>
+                      <button type="button" id="hear-teacher-btn" onclick="playLiveClassroomCurrentAudio()" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold shrink-0 cursor-pointer">
                         <i class="fa-solid fa-play mr-1"></i>Hear Teacher
                       </button>
                     </div>

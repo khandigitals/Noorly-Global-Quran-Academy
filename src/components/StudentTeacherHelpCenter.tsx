@@ -157,10 +157,16 @@ const InlinePortalHelpBanner: React.FC<InlinePortalHelpBannerProps> = ({
           ? 'Student Help & Support Section'
           : 'Academy Student & Teacher Help & Support Section'
       }
-      className="bg-white rounded-3xl border border-teal-200/90 shadow-soft overflow-hidden"
+      className={`${
+        mode === 'HOME' ? 'hidden ' : ''
+      }bg-white rounded-3xl border border-teal-200/90 shadow-soft overflow-hidden`}
     >
       {/* Top Banner Header */}
-      <div className="bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 px-5 sm:px-7 py-5 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div
+        className={`${
+          mode === 'HOME' ? 'hidden' : 'flex'
+        } bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 px-5 sm:px-7 py-5 text-white flex-col lg:flex-row lg:items-center justify-between gap-4`}
+      >
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 text-[11px] font-extrabold uppercase tracking-wider">
             <i className="fa-solid fa-life-ring"></i>
@@ -207,7 +213,7 @@ const InlinePortalHelpBanner: React.FC<InlinePortalHelpBannerProps> = ({
       </div>
 
       {/* Contact Cards + Quick Topic Pills */}
-      <div className="p-5 sm:p-7 space-y-5">
+      <div className={`${mode === 'HOME' ? 'hidden ' : ''}p-5 sm:p-7 space-y-5`}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Direct WhatsApp Card */}
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

@@ -354,3 +354,129 @@ export function deserializeWhiteboardStrokes(strokesJson: string): SyncedWhitebo
     return [];
   }
 }
+
+export const PREVIEW_BACKEND_NOTICE = 'Live backend active only on deployed Netlify HTTPS URL';
+
+export interface LiveKitPurdahLockState {
+  cameraAllowed: boolean;
+  effectiveCameraOn: boolean;
+  lockCameraButton: boolean;
+  overlayTitle: string;
+  overlaySubtitle: string;
+}
+
+/**
+ * Pure state guard for Purdah Mode (Hardware Privacy Lock):
+ * When Purdah Mode is ON, video publishing and camera toggling are strictly locked OFF.
+ */
+export function resolvePurdahCameraState(
+  purdahMode: boolean,
+  requestedCameraOn: boolean
+): LiveKitPurdahLockState {
+  if (purdahMode) {
+    return {
+      cameraAllowed: false,
+      effectiveCameraOn: false,
+      lockCameraButton: true,
+      overlayTitle: 'Your Camera is Off — Purdah Mode active',
+      overlaySubtitle:
+        'Hardware camera track released • High-clarity voice-only recitation active',
+    };
+  }
+
+  return {
+    cameraAllowed: true,
+    effectiveCameraOn: Boolean(requestedCameraOn),
+    lockCameraButton: false,
+    overlayTitle: 'Your Camera is Off',
+    overlaySubtitle:
+      'Turn on your camera or keep Purdah Mode active for voice-only classes',
+  };
+}
+
+/**
+ * Builds isolated per-session LiveKit room names:
+ * `room_${teacherId}_${studentId}_${sessionId}`
+ */
+export function buildLiveKitSessionRoomName(params: {
+  teacherId: string;
+  studentId: string;
+  sessionId?: string;
+  customRoomName?: string;
+}): string {
+  const cleanSeg = (raw: string, fallback: string) => {
+    const cleaned = String(raw || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 34);
+    return cleaned || fallback;
+  };
+
+  if (params.customRoomName && params.customRoomName.trim()) {
+    const cleanedCustom = params.customRoomName
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 128);
+    if (cleanedCustom.length >= 3) {
+      return cleanedCustom.startsWith('room_') ? cleanedCustom : `room_${cleanedCustom}`.slice(0, 128);
+    }
+  }
+
+  const teacher = cleanSeg(params.teacherId, 'teacher');
+  const student = cleanSeg(params.studentId, 'student');
+  const session = cleanSeg(params.sessionId || 'live', 'live');
+  return `room_${teacher}_${student}_${session}`.slice(0, 128);
+}
+
+/**
+ * Opus 48kHz audio-first Qirat/Tajweed capture constraints with toggleable Clear Audio voice isolation.
+ */
+export function buildLiveKitAudioCaptureOptions(clearAudioEnabled: boolean): {
+  sampleRate: number;
+  channelCount: number;
+  echoCancellation: boolean;
+  noiseSuppression: boolean;
+  autoGainControl: boolean;
+  voiceIsolation: boolean;
+} {
+  return {
+    sampleRate: 48000,
+    channelCount: 1,
+    echoCancellation: true,
+    noiseSuppression: Boolean(clearAudioEnabled),
+    autoGainControl: true,
+    voiceIsolation: Boolean(clearAudioEnabled),
+  };
+}
+
+/**
+ * LiveKit Room options tuned for 3G/4G Qirat & Tajweed clarity (`adaptiveStream`, `dynacast`, `dtx`).
+ */
+export function buildLiveKitRoomConfigOptions(clearAudioEnabled: boolean) {
+  return {
+    adaptiveStream: true,
+    dynacast: true,
+    disconnectOnPageLeave: true,
+    stopLocalTrackOnUnpublish: true,
+    audioCaptureDefaults: buildLiveKitAudioCaptureOptions(clearAudioEnabled),
+    publishDefaults: {
+      dtx: true,
+      red: true,
+    },
+  };
+}
+
+/**
+ * Detects static preview environments (e.g. AI Studio preview) where Netlify Functions
+ * are not mounted (`/api/live/*` returns 404 or HTML instead of JSON).
+ */
+export function isStaticPreviewApiFallback(status: number, contentType?: string | null): boolean {
+  if (status === 404) return true;
+  const ct = String(contentType || '').toLowerCase();
+  if (ct && !ct.includes('application/json')) return true;
+  return false;
+}
+
