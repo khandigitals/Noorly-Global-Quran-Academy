@@ -1,13 +1,31 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   1. WORLD-CLASS TYPOGRAPHY SYSTEM (Plus Jakarta Sans & Noto Nastaliq Urdu)
+   1. WORLD-CLASS TYPOGRAPHY & LUXURY ISLAMIC MODERN PALETTE
    ========================================================================== */
 :root {
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-urdu: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', serif;
   --font-arabic: 'Noto Sans Arabic', 'Plus Jakarta Sans', sans-serif;
   --font-quran: 'Scheherazade New', 'Amiri', serif;
+
+  /* Luxury Islamic Modern Palette */
+  --emerald-deep: #022C22;
+  --emerald-royal: #064E3B;
+  --emerald-mid: #043F30;
+  --ivory-warm: #FAF8F2;
+  --parchment-soft: #F4EFE6;
+  --mint-soft: #F2F7F5;
+  --gold-metallic: #D4AF37;
+  --gold-champagne: #F3E5AB;
+  --gold-border-soft: rgba(212, 175, 55, 0.32);
+  --gold-border-strong: rgba(212, 175, 55, 0.62);
+
+  /* Self-contained repeating inline SVG Islamic geometric / arabesque star pattern (Gold #D4AF37 at ~0.07 opacity) */
+  --svg-islamic-gold-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23D4AF37' stroke-width='0.85' stroke-opacity='0.075'%3E%3Cpath d='M32 4 L40 24 L60 32 L40 40 L32 60 L24 40 L4 32 L24 24 Z'/%3E%3Cpath d='M12 12 L32 20 L52 12 L44 32 L52 52 L32 44 L12 52 L20 32 Z'/%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Ccircle cx='32' cy='32' r='3'/%3E%3Cpath d='M0 32 H12 M52 32 H64 M32 0 V12 M32 52 V64'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* Self-contained faint corner Islamic rosette motif (Gold #D4AF37 at 0.045 opacity for light cards) */
+  --svg-corner-arabesque: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23D4AF37' stroke-width='1.2' stroke-opacity='0.048'%3E%3Cpath d='M60 6 L74 46 L114 60 L74 74 L60 114 L46 74 L6 60 L46 46 Z'/%3E%3Cpath d='M22 22 L60 36 L98 22 L84 60 L98 98 L60 84 L22 98 L36 60 Z'/%3E%3Ccircle cx='60' cy='60' r='26'/%3E%3Ccircle cx='60' cy='60' r='12'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 html {
@@ -19,7 +37,11 @@ html {
 }
 
 body {
-  background-color: #F8FAFC;
+  background-color: var(--ivory-warm);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(212, 175, 55, 0.06) 0%, transparent 40%),
+    radial-gradient(circle at 88% 45%, rgba(6, 78, 59, 0.04) 0%, transparent 45%),
+    linear-gradient(180deg, #FAF8F2 0%, #F4EFE6 52%, #FAF8F2 100%);
   color: #0F172A;
   font-family: var(--font-sans);
   line-height: 1.6;
@@ -76,15 +98,55 @@ html[lang="ur"] .font-quran {
 }
 
 /* ==========================================================================
-   2. CONSISTENT FONT-SIZE HIERARCHY & READABILITY
+   2. CONSISTENT FONT-SIZE HIERARCHY & WCAG AA READABILITY
    ========================================================================== */
 h1, h2, h3, h4, h5, h6 {
   text-wrap: balance;
   letter-spacing: -0.02em;
-  color: #0F172A;
 }
 
-/* Clean, readable button & control defaults */
+/* Ensure headings inside dark emerald sections always stay crisp light/ivory */
+.hero-mesh h1,
+.hero-mesh h2,
+.hero-mesh h3,
+.hero-mesh h4,
+.luxury-emerald-band h2,
+.luxury-emerald-band h3,
+.luxury-emerald-band h4,
+.luxury-emerald-glass h3,
+.luxury-emerald-glass h4,
+#top-header h1 {
+  color: #FAF8F2;
+}
+
+/* Override dynamic i18n span inside dark emerald hero title so it shines in Metallic Champagne Gold */
+.hero-mesh h2 span,
+.hero-mesh [data-i18n="heroTitle"] span {
+  color: #F3E5AB !important;
+  background: linear-gradient(90deg, #F3E5AB 0%, #D4AF37 50%, #F3E5AB 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* High-contrast active & inactive sidebar navigation items on Warm Ivory */
+#desktop-sidebar nav button.bg-emerald-50,
+#desktop-sidebar nav button.nav-item-active {
+  background: linear-gradient(135deg, #022C22 0%, #064E3B 100%) !important;
+  border: 1px solid rgba(212, 175, 55, 0.48) !important;
+  color: #FAF8F2 !important;
+  box-shadow: 0 8px 20px -6px rgba(2, 44, 34, 0.35);
+}
+
+#desktop-sidebar nav button.bg-emerald-50 span,
+#desktop-sidebar nav button.nav-item-active span {
+  color: #FAF8F2 !important;
+}
+
+#desktop-sidebar nav button.bg-emerald-50 span:last-child,
+#desktop-sidebar nav button.nav-item-active span:last-child {
+  color: #F3E5AB !important;
+}
+
 button,
 input,
 select,
@@ -96,7 +158,6 @@ button {
   cursor: pointer;
 }
 
-/* Explicit Direction Utilities */
 .dir-rtl {
   direction: rtl;
 }
@@ -105,43 +166,215 @@ button {
 }
 
 /* ==========================================================================
-   3. CLEAN SURFACES, BALANCED ELEVATION & GEOMETRIC BACKGROUNDS
+   3. LUXURY ISLAMIC MODERN BACKGROUNDS: HERO, DARK BANNERS & MIHRAB ARCH
    ========================================================================== */
-.islamic-geo-bg {
-  background-color: #F8FAFC;
-  background-image: radial-gradient(#0D9488 0.55px, transparent 0.55px), radial-gradient(#0284C7 0.55px, #F8FAFC 0.55px);
-  background-size: 28px 28px;
-  background-position: 0 0, 14px 14px;
-  background-attachment: fixed;
-}
 
-.sand-pattern-card {
-  background: linear-gradient(135deg, #FFFFFF 0%, #FAF7F2 100%);
-}
-
+/* Hero & Dark Royal Emerald Banner with Gold Geometric SVG Pattern & Warm Golden Glow */
 .hero-mesh {
-  background: radial-gradient(circle at 15% 20%, rgba(204, 251, 241, 0.55) 0%, transparent 45%),
-              radial-gradient(circle at 85% 30%, rgba(224, 242, 254, 0.6) 0%, transparent 50%),
-              radial-gradient(circle at 50% 90%, rgba(254, 243, 199, 0.4) 0%, transparent 50%),
-              #FFFFFF;
+  position: relative;
+  background-color: var(--emerald-deep);
+  background-image:
+    var(--svg-islamic-gold-pattern),
+    radial-gradient(circle at 26% 32%, rgba(212, 175, 55, 0.20) 0%, rgba(243, 229, 171, 0.06) 36%, transparent 66%),
+    radial-gradient(circle at 82% 22%, rgba(6, 78, 59, 0.85) 0%, transparent 55%),
+    linear-gradient(135deg, #022C22 0%, #064E3B 54%, #022C22 100%);
+  background-size: 64px 64px, 100% 100%, 100% 100%, 100% 100%;
+  border: 1px solid rgba(212, 175, 55, 0.42) !important;
+  box-shadow:
+    0 20px 44px -12px rgba(2, 44, 34, 0.42),
+    0 0 0 1px rgba(212, 175, 55, 0.18),
+    inset 0 1px 0 0 rgba(243, 229, 171, 0.25);
+  color: #FAF8F2;
+}
+
+/* Top ornamental gold bar on Hero & Dark Emerald Banners */
+.hero-mesh::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 8%;
+  right: 8%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, #D4AF37 22%, #F3E5AB 50%, #D4AF37 78%, transparent 100%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Deep Royal Emerald Alternating Accent Band (e.g., Global Regions & Timezone Shifts) */
+.luxury-emerald-band {
+  position: relative;
+  background-color: var(--emerald-deep);
+  background-image:
+    var(--svg-islamic-gold-pattern),
+    radial-gradient(circle at 20% 25%, rgba(212, 175, 55, 0.15) 0%, transparent 55%),
+    linear-gradient(135deg, #022C22 0%, #064E3B 55%, #022C22 100%);
+  background-size: 64px 64px, 100% 100%, 100% 100%;
+  border: 1px solid rgba(212, 175, 55, 0.38) !important;
+  box-shadow:
+    0 16px 36px -8px rgba(2, 44, 34, 0.32),
+    inset 0 1px 0 0 rgba(243, 229, 171, 0.22);
+  color: #FAF8F2;
+  overflow: hidden;
+}
+
+.luxury-emerald-band::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #D4AF37 25%, #F3E5AB 50%, #D4AF37 75%, transparent 100%);
+  pointer-events: none;
+}
+
+/* Dark Emerald Glassmorphism Cards (For dark emerald sections) */
+.luxury-emerald-glass {
+  background: rgba(6, 78, 59, 0.45) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(212, 175, 55, 0.28) !important;
+  box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.28), inset 0 1px 0 0 rgba(243, 229, 171, 0.14);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.luxury-emerald-glass:hover {
+  transform: translateY(-4px);
+  border-color: rgba(212, 175, 55, 0.65) !important;
+  box-shadow:
+    0 16px 34px -6px rgba(0, 0, 0, 0.36),
+    0 0 18px rgba(212, 175, 55, 0.22);
+}
+
+/* ==========================================================================
+   4. FEATURE, COURSE & PRICING CARDS ON LIGHT SECTIONS
+   ========================================================================== */
+
+/* Crisp White/Ivory Cards with 1px Gold Border, Top Gold Bar, Faint Corner Motif & Hover Lift */
+.luxury-ivory-card,
+#course-showcase-grid > div,
+#honour-board-grid > div {
+  position: relative;
+  background-color: #FFFFFF;
+  background-image:
+    var(--svg-corner-arabesque),
+    linear-gradient(180deg, #FFFFFF 0%, #FAF8F2 100%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: right -16px bottom -16px, center;
+  background-size: 125px 125px, 100% 100%;
+  border: 1px solid rgba(212, 175, 55, 0.32) !important;
+  box-shadow:
+    0 8px 24px -6px rgba(2, 44, 34, 0.06),
+    0 2px 6px -1px rgba(212, 175, 55, 0.08);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+/* Subtle top ornamental gold bar on Feature, Course & Honour Cards */
+.luxury-ivory-card::before,
+#course-showcase-grid > div::before,
+#honour-board-grid > div::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 2.5px;
+  background: linear-gradient(90deg, transparent 0%, #D4AF37 22%, #F3E5AB 50%, #D4AF37 78%, transparent 100%);
+  border-radius: 999px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.luxury-ivory-card:hover,
+#course-showcase-grid > div:hover,
+#honour-board-grid > div:hover {
+  transform: translateY(-4px);
+  border-color: rgba(212, 175, 55, 0.68) !important;
+  box-shadow:
+    0 16px 32px -8px rgba(2, 44, 34, 0.11),
+    0 0 0 1px rgba(212, 175, 55, 0.28),
+    0 0 20px rgba(212, 175, 55, 0.16);
+}
+
+/* ==========================================================================
+   5. ALTERNATING SECTION DIVS (VISUAL RHYTHM)
+   ========================================================================== */
+
+/* Section Variant A: Warm Ivory & Soft Parchment (#FAF8F2 to #F4EFE6) */
+.section-rhythm-ivory {
+  position: relative;
+  background: linear-gradient(145deg, #FAF8F2 0%, #F4EFE6 100%);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  box-shadow: 0 8px 26px -6px rgba(2, 44, 34, 0.05);
+}
+
+/* Section Variant B: Soft Mint-White (#F2F7F5) */
+.section-rhythm-mint {
+  position: relative;
+  background: linear-gradient(145deg, #F2F7F5 0%, #FFFFFF 55%, #FAF8F2 100%);
+  border: 1px solid rgba(6, 78, 59, 0.14);
+  box-shadow: 0 8px 26px -6px rgba(2, 44, 34, 0.05);
+}
+
+/* Sand Pattern Card (Next Prayer Mini Card & Callouts) */
+.sand-pattern-card {
+  background-color: #FAF8F2;
+  background-image:
+    var(--svg-corner-arabesque),
+    linear-gradient(135deg, #FFFFFF 0%, #FAF8F2 55%, #F4EFE6 100%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: right -18px bottom -18px, center;
+  border: 1px solid rgba(212, 175, 55, 0.36) !important;
+}
+
+/* ==========================================================================
+   6. DASHBOARD & PORTAL DIVS (ULTRA-CLEAN HIGH CONTRAST READABILITY)
+   ========================================================================== */
+
+/* Portal & Dashboard containers: soft off-white with subtle gold-tinted borders and compact emerald top strip */
+.portal-clean-container,
+#tab-portal > div,
+#portal-view-student > div,
+#portal-view-teacher > div,
+#admin-unlocked-workspace > div:not(.bg-slate-900) {
+  background-color: #FFFFFF;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FAF8F2 100%);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  box-shadow: 0 6px 20px -4px rgba(2, 44, 34, 0.05);
+}
+
+/* Compact Emerald Header Strip on Portal Containers */
+.portal-emerald-strip {
+  position: relative;
+  overflow: hidden;
+}
+.portal-emerald-strip::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #022C22 0%, #064E3B 35%, #D4AF37 50%, #064E3B 65%, #022C22 100%);
+  pointer-events: none;
 }
 
 .shadow-soft {
-  box-shadow: 0 2px 12px -2px rgba(15, 23, 42, 0.05), 0 1px 4px -1px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 4px 16px -3px rgba(2, 44, 34, 0.06), 0 2px 6px -1px rgba(212, 175, 55, 0.06);
 }
 
 .shadow-card {
-  box-shadow: 0 8px 24px -4px rgba(13, 148, 136, 0.06), 0 2px 8px -2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 12px 30px -6px rgba(2, 44, 34, 0.08), 0 4px 10px -2px rgba(212, 175, 55, 0.08);
 }
 
 /* 16-Line Mushaf Authentic Lines */
 .mushaf-page {
-  background: #FFFDF9;
-  border: 2px solid #E2D9C8;
-  box-shadow: inset 0 0 0 5px #FAF6EE, 0 8px 24px rgba(15, 23, 42, 0.05);
+  background: #FAF8F2;
+  border: 2px solid #D4AF37;
+  box-shadow: inset 0 0 0 5px #F4EFE6, 0 10px 28px rgba(2, 44, 34, 0.08);
 }
 .mushaf-line {
-  border-bottom: 1px dashed #E5DEC9;
+  border-bottom: 1px dashed #DFC99B;
   padding: 0.4rem 0.75rem;
   text-align: justify;
   text-align-last: center;
@@ -154,14 +387,14 @@ button {
 /* Tajweed Color Coding Classes */
 .tj-ghunnah { color: #DC2626; font-weight: 600; } /* Red: Ghunnah / Nasalization */
 .tj-qalqalah { color: #0284C7; font-weight: 600; } /* Blue: Qalqalah Echo */
-.tj-ikhfa { color: #0D9488; font-weight: 600; }    /* Teal/Green: Ikhfa */
-.tj-madd { color: #D97706; font-weight: 600; }     /* Warm Amber: Madd Stretch */
+.tj-ikhfa { color: #064E3B; font-weight: 600; }    /* Emerald/Green: Ikhfa */
+.tj-madd { color: #B45309; font-weight: 600; }     /* Warm Amber: Madd Stretch */
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #F1F5F9; }
-::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
-::-webkit-scrollbar-thumb:hover { background: #0D9488; }
+::-webkit-scrollbar-track { background: #F4EFE6; }
+::-webkit-scrollbar-thumb { background: #C8B282; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #064E3B; }
 
 /* Floating Reaction Animation */
 @keyframes floatUpFade {
