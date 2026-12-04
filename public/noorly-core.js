@@ -263,7 +263,59 @@
         mob_portal: 'Portal',
         portal_student_title: 'Student & Family Learning Portal',
         portal_teacher_title: 'Teacher & Grading Portal',
-        portal_admin_title: 'Academy Administration Portal'
+        portal_admin_title: 'Academy Administration Portal',
+        portal_auth_req_title: 'Sign In Required',
+        portal_new_reg: 'New Registration',
+        portal_sign_in: 'Sign In',
+        portal_guard_badge: 'Verified Sign-In Required',
+        portal_guard_title: 'Verify Your Account to Enter the Academy Portal',
+        portal_guard_desc: 'Student dashboards, Teacher classrooms, and Administration controls are protected by verified Firebase Authentication and strict server-side role permissions. Sign in or register to continue.',
+        portal_guard_register: 'Register Student / Teacher',
+        stu_select_student: 'Select Student:',
+        stu_monthly_tuition: 'Monthly Tuition:',
+        stu_quick_connect: 'Quick Connect',
+        stu_report_card: 'Report Card',
+        stu_fee_receipt: 'Fee Receipt',
+        stu_subtab_classes: 'Classes & Schedule',
+        stu_subtab_homework: 'Voice Homework & Quiz',
+        stu_subtab_progress: '30-Parah Tracker',
+        stu_subtab_streak: 'Study Streak',
+        stu_subtab_milestones: 'Awards & Badges',
+        stu_schedule_title: 'Weekly Live Class Schedule',
+        stu_diary_title: 'Sabaq, Sabqi & Manzil Diary',
+        stu_diary_sub: 'Daily teacher evaluation & comments',
+        stu_voice_eyebrow: 'Send Audio to Your Teacher',
+        stu_voice_title: 'Record Your Recitation Homework',
+        stu_voice_desc: 'Record your daily Sabaq or Sabqi verse clearly, listen back, and send it straight to your assigned teacher.',
+        stu_voice_start: 'Start Recording',
+        stu_voice_listen: 'Listen',
+        stu_voice_send: 'Send Homework',
+        stu_quiz_eyebrow: 'Fun Practice Quiz',
+        stu_quiz_title: 'Quick Tajweed Check',
+        stu_parah_title: '30-Parah Progress Tracker',
+        tch_subtab_students: 'Assigned Students',
+        tch_subtab_homework: 'Voice Homework Queue',
+        tch_subtab_leave: 'Leave Requests',
+        tch_salary_btn: 'Salary Slip',
+        tch_roster_title: 'Assigned Students & Live Grading',
+        tch_hw_title: 'Student Voice Homework Review',
+        tch_leave_title: 'Submit Leave Request',
+        tch_leave_submit: 'Submit to Admin',
+        adm_console_title: 'Noorly Global Operations Console',
+        adm_sync_btn: 'Sync Cloud DB',
+        adm_add_person_btn: 'Add Student/Tutor',
+        adm_lock_btn: 'Sign Out Admin',
+        adm_kpi_students: 'Total Active Students',
+        adm_kpi_teachers: 'Verified Teaching Staff',
+        adm_kpi_trials: 'New Trial Requests',
+        adm_kpi_revenue: 'Monthly Fee Revenue',
+        adm_subtab_dir: 'Directory',
+        adm_subtab_trials: 'Trials',
+        adm_subtab_shifts: 'Shifts',
+        adm_subtab_accounts: 'Billing & FX',
+        adm_subtab_settings: 'Settings',
+        adm_subtab_backup: 'Backup',
+        adm_subtab_audit: 'Audit Logs'
       },
       ur: {
         brand_name: 'نورلی',
@@ -404,7 +456,59 @@
         mob_portal: 'پورٹل',
         portal_student_title: 'طالب علم اور فیملی پورٹل',
         portal_teacher_title: 'اساتذہ اور سبق پورٹل',
-        portal_admin_title: 'اکیڈمی انتظامیہ پورٹل'
+        portal_admin_title: 'اکیڈمی انتظامیہ پورٹل',
+        portal_auth_req_title: 'سائن ان درکار ہے',
+        portal_new_reg: 'نیا داخلہ',
+        portal_sign_in: 'سائن ان کریں',
+        portal_guard_badge: 'تصدیق شدہ اکاؤنٹ درکار ہے',
+        portal_guard_title: 'اکیڈمی پورٹل میں داخلے کے لیے اپنا اکاؤنٹ تصدیق کریں',
+        portal_guard_desc: 'طلبہ کے ڈیش بورڈز، اساتذہ کے کلاس رومز اور انتظامی کنٹرولز تصدیق شدہ فائربیس لاگ ان اور سخت سیکیورٹی قوانین سے محفوظ ہیں۔ جاری رکھنے کے لیے سائن ان یا رجسٹر کریں۔',
+        portal_guard_register: 'طالب علم / استاد رجسٹریشن',
+        stu_select_student: 'طالب علم منتخب کریں:',
+        stu_monthly_tuition: 'ماہانہ فیس:',
+        stu_quick_connect: 'فوری رابطہ',
+        stu_report_card: 'رپورٹ کارڈ',
+        stu_fee_receipt: 'فیس رسید',
+        stu_subtab_classes: 'کلاسز اور شیڈول',
+        stu_subtab_homework: 'آواز ہوم ورک اور کوئز',
+        stu_subtab_progress: '30 پارے ٹریکر',
+        stu_subtab_streak: 'اسٹڈی اسٹرک',
+        stu_subtab_milestones: 'اعزازات اور بیجز',
+        stu_schedule_title: 'ہفتہ وار لائیو کلاس شیڈول',
+        stu_diary_title: 'سبق، سبقی اور منزل ڈائری',
+        stu_diary_sub: 'استاد کی روزانہ رائے اور تبصرے',
+        stu_voice_eyebrow: 'اپنے استاد کو آواز بھیجیں',
+        stu_voice_title: 'تلاوت کا ہوم ورک ریکارڈ کریں',
+        stu_voice_desc: 'اپنا روزانہ سبق یا سبقی واضح آواز میں ریکارڈ کریں، سنیں اور براہِ راست اپنے استاد کو بھیجیں۔',
+        stu_voice_start: 'ریکارڈنگ شروع کریں',
+        stu_voice_listen: 'سنیں',
+        stu_voice_send: 'ہوم ورک بھیجیں',
+        stu_quiz_eyebrow: 'دلچسپ مشقی کوئز',
+        stu_quiz_title: 'تجوید کا فوری جائزہ',
+        stu_parah_title: '30 پاروں کی پیشرفت ٹریکر',
+        tch_subtab_students: 'تفویض شدہ طلبہ',
+        tch_subtab_homework: 'آواز ہوم ورک قطار',
+        tch_subtab_leave: 'رخصت کی درخواستیں',
+        tch_salary_btn: 'تنخواہ سلپ',
+        tch_roster_title: 'طلبہ کی فہرست اور لائیو گریڈنگ',
+        tch_hw_title: 'طلبہ کے آواز ہوم ورک کا جائزہ',
+        tch_leave_title: 'رخصت کی درخواست جمع کریں',
+        tch_leave_submit: 'انتظامیہ کو بھیجیں',
+        adm_console_title: 'نورلی گلوبل آپریشنز کنسول',
+        adm_sync_btn: 'کلاؤڈ ڈیٹا سنک',
+        adm_add_person_btn: 'طالب علم/استاد شامل کریں',
+        adm_lock_btn: 'ایڈمن سائن آؤٹ',
+        adm_kpi_students: 'کل فعال طلبہ',
+        adm_kpi_teachers: 'تصدیق شدہ اساتذہ',
+        adm_kpi_trials: 'نئی ٹرائل درخواستیں',
+        adm_kpi_revenue: 'ماہانہ فیس آمدنی',
+        adm_subtab_dir: 'ڈائریکٹری',
+        adm_subtab_trials: 'ٹرائلز',
+        adm_subtab_shifts: 'شفٹس',
+        adm_subtab_accounts: 'فیس اور کرنسی',
+        adm_subtab_settings: 'ترتیبات',
+        adm_subtab_backup: 'بیک اپ',
+        adm_subtab_audit: 'آڈٹ لاگز'
       },
       ar: {
         brand_name: 'نورلي',
@@ -545,7 +649,59 @@
         mob_portal: 'البوابة',
         portal_student_title: 'بوابة الطالب والأسرة',
         portal_teacher_title: 'بوابة المعلم والتقييم',
-        portal_admin_title: 'بوابة إدارة الأكاديمية'
+        portal_admin_title: 'بوابة إدارة الأكاديمية',
+        portal_auth_req_title: 'تسجيل الدخول مطلوب',
+        portal_new_reg: 'تسجيل جديد',
+        portal_sign_in: 'تسجيل الدخول',
+        portal_guard_badge: 'مطلوب تسجيل دخول موثق',
+        portal_guard_title: 'قم بتوثيق حسابك للدخول إلى بوابة الأكاديمية',
+        portal_guard_desc: 'لوحات الطلاب وفصول المعلمين وأدوات الإدارة محمية بتسجيل دخول Firebase موثق وصلاحيات صارمة. سجّل الدخول أو أنشئ حساباً للمتابعة.',
+        portal_guard_register: 'تسجيل طالب / معلم',
+        stu_select_student: 'اختر الطالب:',
+        stu_monthly_tuition: 'الرسوم الشهرية:',
+        stu_quick_connect: 'تواصل سريع',
+        stu_report_card: 'بطاقة التقرير',
+        stu_fee_receipt: 'إيصال الرسوم',
+        stu_subtab_classes: 'الحصص والجدول',
+        stu_subtab_homework: 'الواجب الصوتي والاختبار',
+        stu_subtab_progress: 'متابعة الـ 30 جزءاً',
+        stu_subtab_streak: 'سلسلة المواظبة',
+        stu_subtab_milestones: 'الجوائز والأوسمة',
+        stu_schedule_title: 'جدول الحصص المباشرة الأسبوعي',
+        stu_diary_title: 'مذكرة الدرس والمراجعة والمنزل',
+        stu_diary_sub: 'تقييم المعلم اليومي وملاحظاته',
+        stu_voice_eyebrow: 'أرسل تلاوة صوتية لمعلمك',
+        stu_voice_title: 'سجّل واجب التلاوة الصوتي',
+        stu_voice_desc: 'سجّل درس اليوم بوضوح، استمع إليه، وأرسله مباشرة إلى معلمك المسؤول.',
+        stu_voice_start: 'بدء التسجيل',
+        stu_voice_listen: 'استماع',
+        stu_voice_send: 'إرسال الواجب',
+        stu_quiz_eyebrow: 'اختبار تدريبي ممتع',
+        stu_quiz_title: 'مراجعة التجويد السريعة',
+        stu_parah_title: 'متابعة تقدم الأجزاء الـ 30',
+        tch_subtab_students: 'الطلاب المسندون',
+        tch_subtab_homework: 'قائمة الواجبات الصوتية',
+        tch_subtab_leave: 'طلبات الإجازة',
+        tch_salary_btn: 'قسيمة الراتب',
+        tch_roster_title: 'قائمة الطلاب والتقييم المباشر',
+        tch_hw_title: 'مراجعة واجبات الطلاب الصوتية',
+        tch_leave_title: 'تقديم طلب إجازة',
+        tch_leave_submit: 'إرسال للإدارة',
+        adm_console_title: 'لوحة عمليات أكاديمية نورلي العالمية',
+        adm_sync_btn: 'مزامنة السحابة',
+        adm_add_person_btn: 'إضافة طالب/معلم',
+        adm_lock_btn: 'تسجيل خروج الإدارة',
+        adm_kpi_students: 'إجمالي الطلاب النشطين',
+        adm_kpi_teachers: 'الكادر التعليمي الموثق',
+        adm_kpi_trials: 'طلبات التجربة الجديدة',
+        adm_kpi_revenue: 'إيرادات الرسوم الشهرية',
+        adm_subtab_dir: 'الدليل',
+        adm_subtab_trials: 'التجارب',
+        adm_subtab_shifts: 'المناوبات',
+        adm_subtab_accounts: 'الفواتير والعملات',
+        adm_subtab_settings: 'الإعدادات',
+        adm_subtab_backup: 'النسخ الاحتياطي',
+        adm_subtab_audit: 'سجلات التدقيق'
       }
     };
 
@@ -1089,15 +1245,15 @@
             <div class="font-quran text-3xl text-amber-800">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
             <h2 class="text-3xl font-extrabold text-slate-900">Certificate of Academic Honour</h2>
             <p class="text-sm text-slate-600">This official Academy Distinction is proudly awarded to</p>
-            <div class="text-3xl font-extrabold text-teal-700 border-b-2 border-amber-300 inline-block px-8 pb-2">${hon.name}</div>
+            <div class="text-3xl font-extrabold text-teal-700 border-b-2 border-amber-300 inline-block px-8 pb-2">${escapeHtmlText(hon.name)}</div>
             <p class="text-sm text-slate-700 max-w-lg mx-auto leading-relaxed">
-              For exemplary dedication and mastery in <strong>${hon.course}</strong>:<br/>
-              <em>"${hon.milestone}"</em>
+              For exemplary dedication and mastery in <strong>${escapeHtmlText(hon.course)}</strong>:<br/>
+              <em>"${escapeHtmlText(hon.milestone)}"</em>
             </p>
             <div class="grid grid-cols-3 gap-4 pt-6 border-t border-amber-200 text-xs text-slate-600">
-              <div><strong class="block text-slate-900">${hon.tutor}</strong>Supervising Tutor</div>
-              <div><strong class="block text-slate-900">${hon.certId}</strong>Verification ID</div>
-              <div><strong class="block text-slate-900">${todayStr}</strong>Date Issued</div>
+              <div><strong class="block text-slate-900">${escapeHtmlText(hon.tutor)}</strong>Supervising Tutor</div>
+              <div><strong class="block text-slate-900">${escapeHtmlText(hon.certId)}</strong>Verification ID</div>
+              <div><strong class="block text-slate-900">${escapeHtmlText(todayStr)}</strong>Date Issued</div>
             </div>
           </div>
         `;
@@ -1112,19 +1268,19 @@
               </div>
               <div class="text-right">
                 <div class="font-extrabold text-teal-700">Term: Nov 2026</div>
-                <div class="text-slate-500">Issued: ${todayStr}</div>
+                <div class="text-slate-500">Issued: ${escapeHtmlText(todayStr)}</div>
               </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-              <div><span class="text-slate-400 block">Student Name</span><strong>${sib.name}</strong></div>
-              <div><span class="text-slate-400 block">Course Track</span><strong>${sib.course}</strong></div>
-              <div><span class="text-slate-400 block">Assigned Tutor</span><strong>${sib.tutor}</strong></div>
-              <div><span class="text-slate-400 block">Attendance / Parahs</span><strong>${sib.attendance} • ${sib.completedParahs}/30 Juz</strong></div>
+              <div><span class="text-slate-400 block">Student Name</span><strong>${escapeHtmlText(sib.name)}</strong></div>
+              <div><span class="text-slate-400 block">Course Track</span><strong>${escapeHtmlText(sib.course)}</strong></div>
+              <div><span class="text-slate-400 block">Assigned Tutor</span><strong>${escapeHtmlText(sib.tutor)}</strong></div>
+              <div><span class="text-slate-400 block">Attendance / Parahs</span><strong>${escapeHtmlText(sib.attendance)} • ${escapeHtmlText(sib.completedParahs)}/30 Juz</strong></div>
             </div>
             <table class="w-full text-left border-collapse">
               <thead><tr class="border-b border-slate-300 text-slate-500"><th class="py-2">Date</th><th class="py-2">Category</th><th class="py-2">Assigned Portion</th><th class="py-2">Grade</th></tr></thead>
               <tbody class="divide-y divide-slate-200">
-                ${sib.diary.map(d => `<tr><td class="py-2">${d.date}</td><td class="py-2 font-bold">${d.type}</td><td class="py-2">${d.portion}</td><td class="py-2 font-extrabold text-teal-700">${d.grade}</td></tr>`).join('')}
+                ${sib.diary.map(d => `<tr><td class="py-2">${escapeHtmlText(d.date)}</td><td class="py-2 font-bold">${escapeHtmlText(d.type)}</td><td class="py-2">${escapeHtmlText(d.portion)}</td><td class="py-2 font-extrabold text-teal-700">${escapeHtmlText(d.grade)}</td></tr>`).join('')}
               </tbody>
             </table>
           </div>
@@ -1139,18 +1295,18 @@
                 <p class="text-slate-500">Official Monthly Tuition Fee Invoice</p>
               </div>
               <div class="text-right">
-                <div class="font-extrabold text-sky-700">${sib.invoiceNo}</div>
-                <div class="text-slate-500">Date: ${todayStr}</div>
+                <div class="font-extrabold text-sky-700">${escapeHtmlText(sib.invoiceNo)}</div>
+                <div class="text-slate-500">Date: ${escapeHtmlText(todayStr)}</div>
               </div>
             </div>
             <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
-              <div><span class="text-slate-400 block">Billed To Family Account</span><strong class="text-sm">${sib.name} (Age ${sib.age})</strong></div>
+              <div><span class="text-slate-400 block">Billed To Family Account</span><strong class="text-sm">${escapeHtmlText(sib.name)} (Age ${escapeHtmlText(sib.age)})</strong></div>
               <div class="text-right"><span class="text-slate-400 block">Payment Status</span><strong class="text-emerald-700 uppercase">PAID • VERIFIED</strong></div>
             </div>
             <table class="w-full text-left border-collapse">
               <thead><tr class="border-b border-slate-300 text-slate-500"><th class="py-2">Description</th><th class="py-2 text-right">Amount (USD)</th></tr></thead>
               <tbody class="divide-y divide-slate-200">
-                <tr><td class="py-2.5 font-bold">${sib.course} — 1-on-1 Live Classes (Monthly)</td><td class="py-2.5 text-right font-bold">$${sib.feeUSD.toFixed(2)}</td></tr>
+                <tr><td class="py-2.5 font-bold">${escapeHtmlText(sib.course)} — 1-on-1 Live Classes (Monthly)</td><td class="py-2.5 text-right font-bold">$${sib.feeUSD.toFixed(2)}</td></tr>
                 <tr><td class="py-2.5 text-teal-700">Family Sibling Loyalty Discount (10%)</td><td class="py-2.5 text-right font-bold text-teal-700">-$${(sib.feeUSD * 0.1).toFixed(2)}</td></tr>
                 <tr class="bg-slate-50"><td class="py-3 font-extrabold text-sm">Net Total Paid</td><td class="py-3 text-right font-extrabold text-sm">$${(sib.feeUSD * 0.9).toFixed(2)}</td></tr>
               </tbody>
@@ -1168,7 +1324,7 @@
               </div>
               <div class="text-right">
                 <div class="font-extrabold text-teal-700">Payroll: NOV-2026</div>
-                <div class="text-slate-500">Issued: ${todayStr}</div>
+                <div class="text-slate-500">Issued: ${escapeHtmlText(todayStr)}</div>
               </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
@@ -1195,7 +1351,7 @@
       openModal(`
         <div class="p-5 sm:p-6 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-print text-teal-600 mr-1.5"></i>${title}</h3>
+            <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-print text-teal-600 mr-1.5"></i>${escapeHtmlText(title)}</h3>
             <button onclick="closeModal()" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600"><i class="fa-solid fa-xmark"></i></button>
           </div>
           <div class="max-h-[65vh] overflow-y-auto">${docHtml}</div>
@@ -2413,17 +2569,17 @@
                 #${idx + 1}
               </div>
               <div>
-                <h4 class="text-sm font-extrabold text-slate-900">${s.name} <span class="text-xs font-semibold text-slate-400">(${s.age} yrs)</span></h4>
-                <p class="text-[11px] text-slate-500"><i class="fa-solid fa-location-dot text-teal-600 mr-1"></i>${s.location}</p>
+                <h4 class="text-sm font-extrabold text-slate-900">${escapeHtmlText(s.name)} <span class="text-xs font-semibold text-slate-400">(${escapeHtmlText(s.age)} yrs)</span></h4>
+                <p class="text-[11px] text-slate-500"><i class="fa-solid fa-location-dot text-teal-600 mr-1"></i>${escapeHtmlText(s.location)}</p>
               </div>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-bold">${s.course}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-bold">${escapeHtmlText(s.course)}</span>
           </div>
           <div class="p-3.5 rounded-xl bg-[#FAF7F2] border border-amber-200/60 text-xs text-slate-700 font-medium">
-            <i class="fa-solid fa-quote-left text-amber-500 mr-1"></i> ${s.milestone}
+            <i class="fa-solid fa-quote-left text-amber-500 mr-1"></i> ${escapeHtmlText(s.milestone)}
           </div>
           <div class="flex items-center justify-between pt-1 text-[11px] text-slate-500">
-            <span>Tutor: <strong class="text-slate-700">${s.tutor}</strong></span>
+            <span>Tutor: <strong class="text-slate-700">${escapeHtmlText(s.tutor)}</strong></span>
             <button onclick="previewPrintableDocument('certificate', ${idx})" class="text-teal-700 font-bold hover:underline">
               <i class="fa-solid fa-certificate mr-1"></i>Certificate
             </button>
@@ -2965,12 +3121,12 @@
       grid.innerHTML = filtered.map(item => `
         <div onclick="speakArabicText('${escapeJsStr(item.ar)}', '${escapeJsStr(item.tr)} — ${escapeJsStr(item.en)}')" class="cursor-pointer group bg-white hover:bg-teal-50/60 rounded-2xl p-4 border border-slate-200/80 hover:border-teal-300 shadow-soft transition text-center space-y-1.5">
           <div class="flex items-center justify-between text-[10px] font-bold text-slate-400">
-            <span>#${item.num}</span>
+            <span>#${escapeHtmlText(item.num)}</span>
             <i class="fa-solid fa-volume-high text-teal-600 opacity-70 group-hover:opacity-100"></i>
           </div>
-          <div class="font-quran text-2xl text-slate-900 group-hover:text-teal-800">${item.ar}</div>
-          <div class="text-xs font-extrabold text-slate-800">${item.tr}</div>
-          <div class="text-[11px] text-slate-500 line-clamp-1">${item.en}</div>
+          <div class="font-quran text-2xl text-slate-900 group-hover:text-teal-800">${escapeHtmlText(item.ar)}</div>
+          <div class="text-xs font-extrabold text-slate-800">${escapeHtmlText(item.tr)}</div>
+          <div class="text-[11px] text-slate-500 line-clamp-1">${escapeHtmlText(item.en)}</div>
         </div>
       `).join('');
     }
@@ -2982,7 +3138,7 @@
       if (pills) {
         pills.innerHTML = SIX_KALMAS.map((k, i) => `
           <button onclick="renderActiveKalma(${i})" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${i === idx ? 'bg-teal-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
-            Kalma ${k.num}
+            Kalma ${escapeHtmlText(k.num)}
           </button>
         `).join('');
       }
@@ -2991,15 +3147,15 @@
       if (box) {
         box.innerHTML = `
           <div class="flex items-center justify-between">
-            <h4 class="text-sm font-extrabold text-teal-800">${kalma.title}</h4>
+            <h4 class="text-sm font-extrabold text-teal-800">${escapeHtmlText(kalma.title)}</h4>
             <button onclick="speakArabicText('${escapeJsStr(kalma.arabic)}', '${escapeJsStr(kalma.title)}')" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5">
               <i class="fa-solid fa-play text-[10px]"></i><span>Recite Audio</span>
             </button>
           </div>
-          <p class="font-quran text-2xl sm:text-3xl text-slate-900 dir-rtl text-right leading-loose">${kalma.arabic}</p>
-          ${kalma.urdu ? `<p class="font-urdu text-sm sm:text-base text-amber-900 font-bold dir-rtl text-right leading-relaxed bg-amber-50/80 border border-amber-200/60 rounded-xl px-3.5 py-2">${kalma.urdu}</p>` : ''}
-          <p class="text-xs font-bold text-teal-700 italic">${kalma.translit}</p>
-          <p class="text-xs text-slate-600">${kalma.meaning}</p>
+          <p class="font-quran text-2xl sm:text-3xl text-slate-900 dir-rtl text-right leading-loose">${escapeHtmlText(kalma.arabic)}</p>
+          ${kalma.urdu ? `<p class="font-urdu text-sm sm:text-base text-amber-900 font-bold dir-rtl text-right leading-relaxed bg-amber-50/80 border border-amber-200/60 rounded-xl px-3.5 py-2">${escapeHtmlText(kalma.urdu)}</p>` : ''}
+          <p class="text-xs font-bold text-teal-700 italic">${escapeHtmlText(kalma.translit)}</p>
+          <p class="text-xs text-slate-600">${escapeHtmlText(kalma.meaning)}</p>
         `;
       }
     }
@@ -3022,17 +3178,17 @@
             <div class="flex items-start gap-2.5 flex-1 min-w-0">
               ${s.img ? `
                 <div class="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-slate-200 bg-teal-50">
-                  <img src="${s.img}" alt="${escapeJsStr(s.title)}" referrerpolicy="no-referrer" class="w-full h-full object-cover" onerror="this.style.display='none'" />
-                  <span class="absolute top-1 left-1 w-5 h-5 rounded-md bg-teal-600/95 text-white font-extrabold text-[10px] flex items-center justify-center shadow-xs">${s.step}</span>
+                  <img src="${escapeHtmlText(s.img)}" alt="${escapeHtmlText(s.title)}" referrerpolicy="no-referrer" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+                  <span class="absolute top-1 left-1 w-5 h-5 rounded-md bg-teal-600/95 text-white font-extrabold text-[10px] flex items-center justify-center shadow-xs">${escapeHtmlText(s.step)}</span>
                 </div>
               ` : `
-                <span class="w-6 h-6 rounded-lg bg-teal-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">${s.step}</span>
+                <span class="w-6 h-6 rounded-lg bg-teal-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">${escapeHtmlText(s.step)}</span>
               `}
               <div class="flex-1 min-w-0">
-                <h5 class="text-xs font-extrabold text-slate-900">${s.title}</h5>
-                ${s.ar ? `<p class="font-quran text-lg text-teal-800 dir-rtl text-right my-0.5">${s.ar}</p>` : ''}
-                ${s.urdu ? `<p class="font-urdu text-xs text-teal-900 font-bold dir-rtl text-right mt-1 leading-relaxed">${s.urdu}</p>` : ''}
-                <p class="text-[11px] text-slate-600 mt-0.5 leading-snug">${s.desc}</p>
+                <h5 class="text-xs font-extrabold text-slate-900">${escapeHtmlText(s.title)}</h5>
+                ${s.ar ? `<p class="font-quran text-lg text-teal-800 dir-rtl text-right my-0.5">${escapeHtmlText(s.ar)}</p>` : ''}
+                ${s.urdu ? `<p class="font-urdu text-xs text-teal-900 font-bold dir-rtl text-right mt-1 leading-relaxed">${escapeHtmlText(s.urdu)}</p>` : ''}
+                <p class="text-[11px] text-slate-600 mt-0.5 leading-snug">${escapeHtmlText(s.desc)}</p>
               </div>
             </div>
             ${s.ar ? `
@@ -3859,18 +4015,18 @@
         linesBox.innerHTML = ayahs.map(a => {
           const safeTitle = escapeJsStr(`${a.surah?.englishName || surahObj.en} Ayah ${a.numberInSurah}`);
           return `
-            <div id="mushaf-ayah-row-${a.number}" onclick="playSampleAyahAudio(${a.number}, '${safeTitle}')" class="p-4 hover:bg-amber-100/40 cursor-pointer transition flex flex-col gap-2.5">
+            <div id="mushaf-ayah-row-${Number(a.number) || 1}" onclick="playSampleAyahAudio(${Number(a.number) || 1}, '${safeTitle}')" class="p-4 hover:bg-amber-100/40 cursor-pointer transition flex flex-col gap-2.5">
               <div class="flex items-center justify-between text-xs">
                 <span class="px-2.5 py-0.5 rounded-lg bg-teal-600 text-white font-bold">
-                  ${a.surah?.englishName || surahObj.en} • Ayah ${a.numberInSurah}
+                  ${escapeHtmlText(a.surah?.englishName || surahObj.en)} • Ayah ${escapeHtmlText(a.numberInSurah)}
                 </span>
                 <span class="text-teal-700 font-bold"><i class="fa-solid fa-play mx-1"></i>Listen Ayah</span>
               </div>
               <p class="font-quran text-slate-900 dir-rtl text-right leading-loose" style="font-size:${APP_STATE.mushafFontSize}px;">
-                ${a.text} <span class="text-amber-700 font-bold">۝${a.numberInSurah}</span>
+                ${escapeHtmlText(a.text)} <span class="text-amber-700 font-bold">۝${escapeHtmlText(a.numberInSurah)}</span>
               </p>
-              ${a.urText ? `<p class="font-urdu text-base sm:text-lg text-teal-900 dir-rtl text-right bg-white/80 px-3.5 py-2.5 rounded-xl border border-teal-200/60">${a.urText}</p>` : ''}
-              ${a.enText ? `<p class="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed bg-white/80 px-3.5 py-2.5 rounded-xl border border-slate-200/70">${a.enText}</p>` : ''}
+              ${a.urText ? `<p class="font-urdu text-base sm:text-lg text-teal-900 dir-rtl text-right bg-white/80 px-3.5 py-2.5 rounded-xl border border-teal-200/60">${escapeHtmlText(a.urText)}</p>` : ''}
+              ${a.enText ? `<p class="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed bg-white/80 px-3.5 py-2.5 rounded-xl border border-slate-200/70">${escapeHtmlText(a.enText)}</p>` : ''}
             </div>
           `;
         }).join('');
@@ -3884,9 +4040,9 @@
         ayahs.forEach((a, idx) => {
           lines.push({
             lineNum: idx + 1,
-            audioAyah: a.number,
+            audioAyah: Number(a.number) || 1,
             label: `${a.surah?.englishName || surahObj.en} ${a.numberInSurah}`,
-            html: `${a.text} <span class="text-amber-700 font-bold">۝${a.numberInSurah}</span>`
+            html: `${escapeHtmlText(a.text)} <span class="text-amber-700 font-bold">۝${escapeHtmlText(a.numberInSurah)}</span>`
           });
         });
       } else {
@@ -3895,9 +4051,9 @@
           const slice = ayahs.slice(i, i + chunkSize);
           lines.push({
             lineNum: lines.length + 1,
-            audioAyah: slice[0].number,
+            audioAyah: Number(slice[0].number) || 1,
             label: `${slice[0].surah?.englishName || surahObj.en} ${slice[0].numberInSurah}`,
-            html: slice.map(a => `${a.text} <span class="text-amber-700 font-bold">۝${a.numberInSurah}</span>`).join(' ')
+            html: slice.map(a => `${escapeHtmlText(a.text)} <span class="text-amber-700 font-bold">۝${escapeHtmlText(a.numberInSurah)}</span>`).join(' ')
           });
         }
       }
@@ -4004,8 +4160,8 @@
       const box = document.getElementById('mushaf-bookmarks-list');
       if (!box) return;
       box.innerHTML = APP_STATE.bookmarks.map(b => `
-        <button onclick="loadMushafPage(${b.page})" class="w-full text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200/70 hover:border-teal-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition">
-          <span><i class="fa-solid fa-bookmark text-amber-500 mr-1.5"></i>${b.label}</span>
+        <button onclick="loadMushafPage(${Number(b.page) || 1})" class="w-full text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200/70 hover:border-teal-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition">
+          <span><i class="fa-solid fa-bookmark text-amber-500 mr-1.5"></i>${escapeHtmlText(b.label)}</span>
           <i class="fa-solid fa-arrow-right text-[10px] text-teal-600"></i>
         </button>
       `).join('');
@@ -4015,7 +4171,7 @@
     function initQaidaLessonSelector() {
       const sel = document.getElementById('qaida-lesson-select');
       if (!sel) return;
-      sel.innerHTML = QAIDA_LESSONS.map(l => `<option value="${l.id}">${l.title}</option>`).join('');
+      sel.innerHTML = QAIDA_LESSONS.map(l => `<option value="${l.id}">${escapeHtmlText(l.title)}</option>`).join('');
       renderQaidaLesson(1);
     }
 
@@ -4026,7 +4182,7 @@
       if (grid) {
         grid.innerHTML = lesson.tiles.map(tile => `
           <button onclick="speakArabicText('${escapeJsStr(tile)}', '${escapeJsStr(lesson.title)} — ${escapeJsStr(tile)}')" class="p-4 rounded-2xl bg-[#FAF7F2] hover:bg-teal-50 border border-amber-200/80 hover:border-teal-400 shadow-sm transition flex flex-col items-center justify-center gap-1 group">
-            <span class="font-quran text-3xl text-slate-900 group-hover:text-teal-800">${tile}</span>
+            <span class="font-quran text-3xl text-slate-900 group-hover:text-teal-800">${escapeHtmlText(tile)}</span>
             <span class="text-[10px] font-bold text-slate-400 group-hover:text-teal-600"><i class="fa-solid fa-volume-high mr-0.5"></i>Listen</span>
           </button>
         `).join('');
@@ -4076,8 +4232,8 @@
           <div class="flex items-center gap-3">
             <span class="w-9 h-9 rounded-xl bg-teal-600 text-white font-extrabold flex items-center justify-center">${surahObj.n}</span>
             <div>
-              <h4 class="font-extrabold text-slate-900 text-sm">Surah ${surahObj.en} (${surahObj.mean}) • <span class="font-quran text-lg text-teal-800">سُورَةُ ${surahObj.ar}</span></h4>
-              <p class="text-[11px] text-slate-600">Revelation: ${surahObj.type} • Total Verses: ${surahObj.ayahs} Ayahs • Mushaf Page: ${surahObj.page}</p>
+              <h4 class="font-extrabold text-slate-900 text-sm">Surah ${escapeHtmlText(surahObj.en)} (${escapeHtmlText(surahObj.mean)}) • <span class="font-quran text-lg text-teal-800">سُورَةُ ${escapeHtmlText(surahObj.ar)}</span></h4>
+              <p class="text-[11px] text-slate-600">Revelation: ${escapeHtmlText(surahObj.type)} • Total Verses: ${surahObj.ayahs} Ayahs • Mushaf Page: ${surahObj.page}</p>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -4096,7 +4252,7 @@
       box.innerHTML = `
         <div class="py-12 text-center text-xs font-bold text-teal-700 animate-pulse">
           <i class="fa-solid fa-scroll text-2xl mb-2 block"></i>
-          Loading Complete Irfan-ul-Quran Translation & Exegesis for Surah ${surahObj.en} (${surahObj.ayahs} Ayahs)...
+          Loading Complete Irfan-ul-Quran Translation & Exegesis for Surah ${escapeHtmlText(surahObj.en)} (${surahObj.ayahs} Ayahs)...
         </div>
       `;
 
@@ -4147,7 +4303,7 @@
       });
 
       if (list.length === 0) {
-        box.innerHTML = `<div class="p-8 text-center text-xs font-bold text-slate-400">No matching verses found in Surah ${surahObj.en}.</div>`;
+        box.innerHTML = `<div class="p-8 text-center text-xs font-bold text-slate-400">No matching verses found in Surah ${escapeHtmlText(surahObj.en)}.</div>`;
         return;
       }
 
@@ -4155,24 +4311,24 @@
         <div class="p-5 rounded-2xl bg-[#FAF7F2] border border-amber-200/70 space-y-3.5">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <span class="px-3 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold">Surah ${surahObj.en} • Ayah ${v.ayah}</span>
+              <span class="px-3 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold">Surah ${escapeHtmlText(surahObj.en)} • Ayah ${escapeHtmlText(v.ayah)}</span>
               <span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-md">عرفان القرآن</span>
             </div>
-            <button onclick="playSampleAyahAudio(${v.globalNum || surahObj.startAyah + v.ayah - 1}, 'Surah ${safeSurahEn} Ayah ${v.ayah}')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-teal-50 text-teal-700 border border-teal-200 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+            <button onclick="playSampleAyahAudio(${Number(v.globalNum || surahObj.startAyah + v.ayah - 1)}, 'Surah ${safeSurahEn} Ayah ${Number(v.ayah)}')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-teal-50 text-teal-700 border border-teal-200 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
               <i class="fa-solid fa-volume-high"></i><span>Listen Tilawat</span>
             </button>
           </div>
 
           <!-- Uthmani Quranic Script -->
           <p class="font-quran text-2xl sm:text-3xl text-slate-900 dir-rtl text-right leading-loose bg-white/80 p-4 rounded-2xl border border-amber-200/50">
-            ${v.ar} <span class="text-amber-700 font-bold">۝${v.ayah}</span>
+            ${escapeHtmlText(v.ar)} <span class="text-amber-700 font-bold">۝${escapeHtmlText(v.ayah)}</span>
           </p>
 
           <!-- Irfan-ul-Quran Urdu Translation (Dr. Muhammad Tahir-ul-Qadri) -->
           ${(lang === 'both' || lang === 'ur') ? `
             <div class="p-4 rounded-xl bg-white border border-teal-200/70 space-y-1.5">
               <span class="font-urdu text-xs font-bold text-teal-700 block dir-rtl text-right">ترجمہ عرفان القرآن (شیخ الاسلام ڈاکٹر محمد طاہرالقادری)</span>
-              <p class="font-urdu text-base sm:text-lg text-slate-900 dir-rtl text-right">${v.ur}</p>
+              <p class="font-urdu text-base sm:text-lg text-slate-900 dir-rtl text-right">${escapeHtmlText(v.ur)}</p>
             </div>
           ` : ''}
 
@@ -4180,13 +4336,13 @@
           ${(lang === 'both' || lang === 'en') ? `
             <div class="p-3.5 rounded-xl bg-white border border-slate-200/70 space-y-1">
               <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 block">Irfan-ul-Quran English Explanatory Translation</span>
-              <p class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">${v.en}</p>
+              <p class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">${escapeHtmlText(v.en)}</p>
             </div>
           ` : ''}
 
           <!-- Scholarly Tafseer Note -->
           <div class="p-3.5 rounded-xl bg-teal-50/60 border border-teal-200/60 text-xs text-slate-700 leading-relaxed">
-            <strong class="text-teal-800"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>Tafseer & Exegesis Note:</strong> ${v.tafseer}
+            <strong class="text-teal-800"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>Tafseer & Exegesis Note:</strong> ${escapeHtmlText(v.tafseer)}
           </div>
         </div>
       `).join('');
@@ -4230,11 +4386,18 @@
         (!sib.lastCheckInDate || sib.lastCheckInDate === todayKey);
       const checkInTime = sib.lastCheckInTime || '';
 
-      document.getElementById('header-user-label').textContent = `${sib.name} (Family)`;
-      document.getElementById('studio-student-name-badge').textContent = sib.name;
-      document.getElementById('student-active-course-label').textContent = `Track: ${sib.course} • Tutor: ${sib.tutor}`;
-      document.getElementById('student-attendance-badge').textContent = `Attendance: ${sib.attendance}`;
-      document.getElementById('parah-map-student-name').textContent = sib.name;
+      const headerUserLabel = document.getElementById('header-user-label');
+      if (headerUserLabel && window.__NOORLY_ACTIVE_ROLE && window.__NOORLY_ACTIVE_ROLE !== 'GUEST') {
+        headerUserLabel.textContent = `${sib.name} (Family)`;
+      }
+      const studioStuBadge = document.getElementById('studio-student-name-badge');
+      if (studioStuBadge) studioStuBadge.textContent = sib.name;
+      const activeCourseLabel = document.getElementById('student-active-course-label');
+      if (activeCourseLabel) activeCourseLabel.textContent = `Track: ${sib.course} • Tutor: ${sib.tutor}`;
+      const attBadge = document.getElementById('student-attendance-badge');
+      if (attBadge) attBadge.textContent = `Attendance: ${sib.attendance}`;
+      const parahMapName = document.getElementById('parah-map-student-name');
+      if (parahMapName) parahMapName.textContent = sib.name;
 
       // Update Daily Attendance Check-In Banner & Student Visual Indicator
       const bannerEl = document.getElementById('student-daily-checkin-banner');
@@ -4281,7 +4444,7 @@
       }
       if (subtextEl) {
         subtextEl.innerHTML = isPresentToday
-          ? `Verified <strong class="text-emerald-700">Present</strong> in the Admin Student Directory${checkInTime ? ` at ${checkInTime}` : ''} for ${sib.course}.`
+          ? `Verified <strong class="text-emerald-700">Present</strong> in the Admin Student Directory${checkInTime ? ` at ${escapeHtmlText(checkInTime)}` : ''} for ${escapeHtmlText(sib.course)}.`
           : `Check in before or during your 1-on-1 session to mark your status as <strong class="text-teal-700">Present</strong> in the Admin Student Directory.`;
       }
       if (btnEl) {
@@ -4300,7 +4463,7 @@
           ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-extrabold'
           : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold';
         miniPillEl.innerHTML = isPresentToday
-          ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Present Today${checkInTime ? ` · ${checkInTime}` : ''}</span>`
+          ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Present Today${checkInTime ? ` · ${escapeHtmlText(checkInTime)}` : ''}</span>`
           : `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Pending Check-In</span>`;
       }
 
@@ -4314,7 +4477,7 @@
           return `
           <button onclick="selectSiblingAccount(${i})" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 ${i === APP_STATE.activeSiblingIndex ? 'bg-teal-600 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'}">
             <span class="w-1.5 h-1.5 rounded-full ${sPresent ? 'bg-emerald-400' : 'bg-amber-400'}"></span>
-            <span>${s.name} (${s.course.split(' ')[1]})</span>
+            <span>${escapeHtmlText(s.name)} (${escapeHtmlText((s.course || '').split(' ')[1] || s.course)})</span>
           </button>
         `;
         }).join('');
@@ -4345,15 +4508,15 @@
             <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
               <div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="px-2 py-0.5 rounded-md bg-teal-100 text-teal-800 text-[10px] font-extrabold uppercase">${d.type}</span>
-                  <span class="text-xs font-extrabold text-slate-900">${d.portion}</span>
-                  <span class="text-[11px] text-slate-400">• ${d.date}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-teal-100 text-teal-800 text-[10px] font-extrabold uppercase">${escapeHtmlText(d.type)}</span>
+                  <span class="text-xs font-extrabold text-slate-900">${escapeHtmlText(d.portion)}</span>
+                  <span class="text-[11px] text-slate-400">• ${escapeHtmlText(d.date)}</span>
                 </div>
-                <p class="text-xs text-slate-500 mt-1">${d.note}</p>
+                <p class="text-xs text-slate-500 mt-1">${escapeHtmlText(d.note)}</p>
               </div>
               <div class="flex items-center gap-1.5 self-start sm:self-auto shrink-0">
                 ${isReflected ? '<span class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase flex items-center gap-1"><i class="fa-solid fa-check-double"></i>Reflected</span>' : ''}
-                <span class="px-3 py-1 rounded-xl bg-white border border-teal-200 text-teal-700 text-xs font-extrabold">${d.grade}</span>
+                <span class="px-3 py-1 rounded-xl bg-white border border-teal-200 text-teal-700 text-xs font-extrabold">${escapeHtmlText(d.grade)}</span>
               </div>
             </div>
 
@@ -4364,21 +4527,21 @@
                   <i class="fa-solid fa-chalkboard-user text-teal-600"></i>
                   <span>Teacher-to-Student Feedback</span>
                 </span>
-                <span class="text-[10px] font-bold text-slate-400">${sib.tutor}</span>
+                <span class="text-[10px] font-bold text-slate-400">${escapeHtmlText(sib.tutor)}</span>
               </div>
-              <p id="diary-teacher-feedback-text-${idx}" class="text-xs text-slate-700 leading-relaxed bg-teal-50/50 p-2.5 rounded-lg border border-teal-100">${teacherComment}</p>
+              <p id="diary-teacher-feedback-text-${idx}" class="text-xs text-slate-700 leading-relaxed bg-teal-50/50 p-2.5 rounded-lg border border-teal-100">${escapeHtmlText(teacherComment)}</p>
               <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 pt-0.5">
                 <input
                   id="diary-teacher-feedback-input-${idx}"
                   type="text"
-                  aria-label="Teacher feedback comment for ${d.portion}"
+                  aria-label="Teacher feedback comment for ${escapeHtmlText(d.portion)}"
                   placeholder="Add or update teacher feedback comment..."
                   class="flex-1 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-teal-500 focus:bg-white"
                 />
                 <button
                   type="button"
                   onclick="saveStudentDiaryTeacherFeedback(${idx})"
-                  aria-label="Save teacher feedback for ${d.portion}"
+                  aria-label="Save teacher feedback for ${escapeHtmlText(d.portion)}"
                   class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-[11px] font-extrabold transition shrink-0 flex items-center justify-center gap-1"
                 >
                   <i class="fa-solid fa-comment-dots"></i>
@@ -4402,7 +4565,7 @@
                   data-testid="diary-self-reflect-checkbox-${idx}"
                   type="checkbox"
                   ${isReflected ? 'checked' : ''}
-                  aria-label="Mark Self-Reflect task as completed for ${d.portion}"
+                  aria-label="Mark Self-Reflect task as completed for ${escapeHtmlText(d.portion)}"
                   onchange="toggleStudentDiarySelfReflect(${idx}, this.checked)"
                   class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600"
                 />
@@ -4412,8 +4575,8 @@
                 <input
                   id="diary-self-reflect-input-${idx}"
                   type="text"
-                  value="${reflectNote.replace(/"/g, '&quot;')}"
-                  aria-label="Student self-reflection note for ${d.portion}"
+                  value="${escapeHtmlText(reflectNote)}"
+                  aria-label="Student self-reflection note for ${escapeHtmlText(d.portion)}"
                   placeholder="My self-reflection note (e.g. Practiced 3x after prayer)..."
                   class="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-emerald-500"
                 />
@@ -4423,7 +4586,7 @@
                 id="diary-self-reflect-btn-${idx}"
                 onclick="toggleStudentDiarySelfReflect(${idx})"
                 aria-pressed="${isReflected ? 'true' : 'false'}"
-                aria-label="Mark Self-Reflect for ${d.portion}"
+                aria-label="Mark Self-Reflect for ${escapeHtmlText(d.portion)}"
                 class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 shrink-0 ${
                   isReflected
                     ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
@@ -4434,7 +4597,7 @@
                 <span>${isReflected ? 'Self-Reflect Completed' : 'Mark Self-Reflect'}</span>
               </button>
             </div>
-            ${reflectNote ? `<div class="text-[11px] font-semibold text-emerald-800 bg-emerald-100/60 px-2.5 py-1 rounded-lg flex items-center gap-1.5"><i class="fa-solid fa-lightbulb text-amber-500"></i><span>Student Reflection: "${reflectNote}"</span></div>` : ''}
+            ${reflectNote ? `<div class="text-[11px] font-semibold text-emerald-800 bg-emerald-100/60 px-2.5 py-1 rounded-lg flex items-center gap-1.5"><i class="fa-solid fa-lightbulb text-amber-500"></i><span>Student Reflection: "${escapeHtmlText(reflectNote)}"</span></div>` : ''}
           </div>
           `;
         }).join('');
@@ -4496,8 +4659,8 @@
 
         return `
           <div
-            id="student-daily-diary-card-${stu.id}"
-            data-testid="student-daily-diary-card-${stu.id}"
+            id="student-daily-diary-card-${escapeHtmlText(stu.id)}"
+            data-testid="student-daily-diary-card-${escapeHtmlText(stu.id)}"
             class="p-5 rounded-2xl border ${
               isChecked
                 ? 'bg-emerald-50/35 border-emerald-200/90'
@@ -4514,8 +4677,8 @@
                     <span class="text-[10px] font-extrabold uppercase tracking-wider text-teal-700">Daily Diary</span>
                     ${isActiveSibling ? '<span class="text-[10px] font-bold text-teal-600">· Active</span>' : ''}
                     <span
-                      id="student-card-attendance-indicator-${stu.id}"
-                      data-testid="student-card-attendance-indicator-${stu.id}"
+                      id="student-card-attendance-indicator-${escapeHtmlText(stu.id)}"
+                      data-testid="student-card-attendance-indicator-${escapeHtmlText(stu.id)}"
                       data-status="${isStuPresent ? 'Present' : 'Pending Check-In'}"
                       class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
                         isStuPresent
@@ -4527,15 +4690,15 @@
                       <span>${isStuPresent ? 'Present' : 'Pending'}</span>
                     </span>
                   </div>
-                  <h4 class="text-sm font-extrabold text-slate-900 mt-0.5 truncate">${stu.name}</h4>
-                  <p class="text-[11px] font-semibold text-slate-500">${stu.course} · ${stu.tutor}</p>
+                  <h4 class="text-sm font-extrabold text-slate-900 mt-0.5 truncate">${escapeHtmlText(stu.name)}</h4>
+                  <p class="text-[11px] font-semibold text-slate-500">${escapeHtmlText(stu.course)} · ${escapeHtmlText(stu.tutor)}</p>
                 </div>
                 <div class="flex flex-col items-end gap-1 shrink-0">
                   <button
                     type="button"
-                    id="student-card-checkin-btn-${stu.id}"
-                    data-testid="student-card-checkin-btn-${stu.id}"
-                    onclick="window.handleStudentDailyAttendanceCheckIn && window.handleStudentDailyAttendanceCheckIn('${stu.id}')"
+                    id="student-card-checkin-btn-${escapeHtmlText(stu.id)}"
+                    data-testid="student-card-checkin-btn-${escapeHtmlText(stu.id)}"
+                    onclick="window.handleStudentDailyAttendanceCheckIn && window.handleStudentDailyAttendanceCheckIn('${escapeJsStr(stu.id)}')"
                     class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold transition cursor-pointer flex items-center gap-1 ${
                       isStuPresent
                         ? 'bg-emerald-600 text-white shadow-2xs'
@@ -4546,7 +4709,7 @@
                     <span>${isStuPresent ? 'Present ✓' : 'Check In'}</span>
                   </button>
                   <span
-                    id="student-diary-card-status-${stu.id}"
+                    id="student-diary-card-status-${escapeHtmlText(stu.id)}"
                     class="px-2 py-0.5 rounded-md text-[10px] font-extrabold whitespace-nowrap ${
                       isChecked
                         ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
@@ -4561,12 +4724,12 @@
               <!-- Current Recorded Lesson Summary -->
               <div class="p-3 rounded-xl bg-white border border-slate-200/80 space-y-1">
                 <div class="flex items-center justify-between gap-2 text-[11px]">
-                  <span class="font-extrabold text-teal-800">${latest.type} · ${latest.portion}</span>
-                  <span class="font-bold text-slate-400 shrink-0">${latest.date}</span>
+                  <span class="font-extrabold text-teal-800">${escapeHtmlText(latest.type)} · ${escapeHtmlText(latest.portion)}</span>
+                  <span class="font-bold text-slate-400 shrink-0">${escapeHtmlText(latest.date)}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 text-xs">
-                  <span class="text-slate-600">${latest.note}</span>
-                  <span class="font-extrabold text-teal-700 shrink-0">${latest.grade}</span>
+                  <span class="text-slate-600">${escapeHtmlText(latest.note)}</span>
+                  <span class="font-extrabold text-teal-700 shrink-0">${escapeHtmlText(latest.grade)}</span>
                 </div>
               </div>
 
@@ -4575,31 +4738,31 @@
                 isChecked ? 'bg-emerald-100/60 border-emerald-300' : 'bg-white border-slate-200'
               } border space-y-2">
                 <label
-                  for="student-diary-card-checkbox-${stu.id}"
+                  for="student-diary-card-checkbox-${escapeHtmlText(stu.id)}"
                   class="flex items-start gap-2.5 cursor-pointer select-none"
                 >
                   <input
-                    id="student-diary-card-checkbox-${stu.id}"
-                    data-testid="student-diary-card-checkbox-${stu.id}"
+                    id="student-diary-card-checkbox-${escapeHtmlText(stu.id)}"
+                    data-testid="student-diary-card-checkbox-${escapeHtmlText(stu.id)}"
                     type="checkbox"
                     ${isChecked ? 'checked' : ''}
-                    aria-label="Mark Self-Reflect task as completed for ${stu.name}"
-                    onchange="toggleStudentDiaryCardSelfReflect('${stu.id}', this.checked)"
+                    aria-label="Mark Self-Reflect task as completed for ${escapeHtmlText(stu.name)}"
+                    onchange="toggleStudentDiaryCardSelfReflect('${escapeJsStr(stu.id)}', this.checked)"
                     class="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600 shrink-0"
                   />
                   <span class="space-y-0.5">
                     <span class="text-xs font-extrabold text-slate-900 block">
-                      Self-Reflect Task (${stu.name})
+                      Self-Reflect Task (${escapeHtmlText(stu.name)})
                     </span>
                     <span class="text-[11px] font-medium text-slate-600 block">
-                      Review ${latest.portion} and complete self-assessment after teacher feedback.
+                      Review ${escapeHtmlText(latest.portion)} and complete self-assessment after teacher feedback.
                     </span>
                   </span>
                 </label>
               </div>
 
               <!-- Teacher Feedback Comments Thread -->
-              <div class="space-y-2" data-testid="student-diary-card-feedback-area-${stu.id}">
+              <div class="space-y-2" data-testid="student-diary-card-feedback-area-${escapeHtmlText(stu.id)}">
                 <div class="flex items-center justify-between text-[11px]">
                   <span class="font-extrabold text-teal-800 flex items-center gap-1">
                     <i class="fa-solid fa-chalkboard-user text-teal-600"></i>
@@ -4607,14 +4770,14 @@
                   </span>
                   <span class="font-bold text-slate-400">${comments.length} Comment${comments.length === 1 ? '' : 's'}</span>
                 </div>
-                <div id="student-diary-card-comments-list-${stu.id}" class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+                <div id="student-diary-card-comments-list-${escapeHtmlText(stu.id)}" class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
                   ${comments.map(c => `
                     <div class="p-2.5 rounded-xl bg-white border border-teal-100 text-xs space-y-1">
                       <div class="flex items-center justify-between gap-2 text-[10px] font-bold text-slate-400">
-                        <span class="text-teal-700 font-extrabold">${c.author}</span>
-                        <span>${c.timestamp}</span>
+                        <span class="text-teal-700 font-extrabold">${escapeHtmlText(c.author)}</span>
+                        <span>${escapeHtmlText(c.timestamp)}</span>
                       </div>
-                      <p class="text-slate-700 leading-relaxed">${c.text}</p>
+                      <p class="text-slate-700 leading-relaxed">${escapeHtmlText(c.text)}</p>
                     </div>
                   `).join('')}
                 </div>
@@ -4623,24 +4786,24 @@
 
             <!-- Post New Teacher Feedback Form -->
             <div class="pt-3 border-t border-slate-200/70 space-y-2">
-              <label for="student-diary-card-feedback-input-${stu.id}" class="text-[11px] font-bold text-slate-600 block">
-                Post Teacher Feedback for ${stu.name}
+              <label for="student-diary-card-feedback-input-${escapeHtmlText(stu.id)}" class="text-[11px] font-bold text-slate-600 block">
+                Post Teacher Feedback for ${escapeHtmlText(stu.name)}
               </label>
               <div class="flex items-center gap-1.5">
                 <input
-                  id="student-diary-card-feedback-input-${stu.id}"
-                  data-testid="student-diary-card-feedback-input-${stu.id}"
+                  id="student-diary-card-feedback-input-${escapeHtmlText(stu.id)}"
+                  data-testid="student-diary-card-feedback-input-${escapeHtmlText(stu.id)}"
                   type="text"
-                  aria-label="Post teacher feedback comment for ${stu.name}"
+                  aria-label="Post teacher feedback comment for ${escapeHtmlText(stu.name)}"
                   placeholder="Write teacher feedback comment..."
                   class="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 focus:outline-none focus:border-teal-500"
                 />
                 <button
                   type="button"
-                  id="student-diary-card-feedback-btn-${stu.id}"
-                  data-testid="student-diary-card-feedback-btn-${stu.id}"
-                  onclick="postTeacherFeedbackOnStudentDiaryCard('${stu.id}')"
-                  aria-label="Post feedback comment for ${stu.name}"
+                  id="student-diary-card-feedback-btn-${escapeHtmlText(stu.id)}"
+                  data-testid="student-diary-card-feedback-btn-${escapeHtmlText(stu.id)}"
+                  onclick="postTeacherFeedbackOnStudentDiaryCard('${escapeJsStr(stu.id)}')"
+                  aria-label="Post feedback comment for ${escapeHtmlText(stu.name)}"
                   class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold transition shrink-0 flex items-center gap-1"
                 >
                   <i class="fa-solid fa-paper-plane"></i>
@@ -4679,6 +4842,15 @@
       stu.diary[0].selfReflectCompleted = nextState;
       saveAcademyStateToStorage();
       renderStudentPortal();
+      if (typeof window.syncStudentSelfReflectToFirestore === 'function') {
+        window.syncStudentSelfReflectToFirestore({
+          studentName: stu.name,
+          portion: stu.diary[0]?.portion || 'Current Lesson Portion',
+          completed: nextState,
+          note: stu.diary[0]?.selfReflectNote || '',
+          entryKey: `card_${stu.id}_${getTodayDateKeyCore()}`
+        });
+      }
       if (nextState) {
         showToast(`Self-Reflect task marked as completed for ${stu.name}!`, 'teal');
       } else {
@@ -4827,6 +4999,15 @@
         : !entry.selfReflectCompleted;
       saveAcademyStateToStorage();
       renderStudentPortal();
+      if (typeof window.syncStudentSelfReflectToFirestore === 'function') {
+        window.syncStudentSelfReflectToFirestore({
+          studentName: sib.name,
+          portion: entry.portion || 'Daily Lesson',
+          completed: entry.selfReflectCompleted,
+          note: entry.selfReflectNote || '',
+          entryKey: `${sib.id}_${entryIdx}_${entry.date || getTodayDateKeyCore()}`
+        });
+      }
       if (entry.selfReflectCompleted) {
         showToast(`Self-Reflect marked as completed for "${entry.portion}"!`, 'teal');
       } else {
@@ -4858,9 +5039,9 @@
 
       grid.innerHTML = sib.schedule.map(item => `
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-          <span class="text-[11px] font-bold uppercase text-teal-700">${item.day}</span>
-          <div class="text-base font-extrabold text-slate-900">${item[keyMap[tz]]} <span class="text-xs font-semibold text-slate-400">${tz}</span></div>
-          <p class="text-xs text-slate-500">${item.topic}</p>
+          <span class="text-[11px] font-bold uppercase text-teal-700">${escapeHtmlText(item.day)}</span>
+          <div class="text-base font-extrabold text-slate-900">${escapeHtmlText(item[keyMap[tz]])} <span class="text-xs font-semibold text-slate-400">${escapeHtmlText(tz)}</span></div>
+          <p class="text-xs text-slate-500">${escapeHtmlText(item.topic)}</p>
         </div>
       `).join('');
     }
@@ -4956,20 +5137,30 @@
     }
 
     function submitVoiceHomeworkToTeacher() {
-      const sib = FAMILY_SIBLINGS[APP_STATE.activeSiblingIndex];
+      const sib = FAMILY_SIBLINGS[APP_STATE.activeSiblingIndex] || FAMILY_SIBLINGS[0];
+      const duration = document.getElementById('recorder-timer-badge')?.textContent || '00:42';
+      const portion = 'New Audio Homework Submission';
       sib.daysSinceLastHw = 0;
       sib.hwReminderSent = false;
       TEACHER_HW_QUEUE.unshift({
         id: Date.now(),
         student: sib.name,
         course: sib.course,
-        portion: 'New Audio Homework Submission',
-        duration: document.getElementById('recorder-timer-badge').textContent || '00:42',
+        portion,
+        duration,
         ayahAudioId: 1,
         status: 'Pending'
       });
       saveAcademyStateToStorage();
       renderTeacherPortal();
+      if (typeof window.submitVoiceHomeworkToFirestore === 'function') {
+        window.submitVoiceHomeworkToFirestore({
+          studentName: sib.name,
+          course: sib.course,
+          portion,
+          duration
+        });
+      }
       showToast(`Voice homework submitted to ${sib.tutor}'s review queue!`, 'teal');
     }
 
@@ -4985,7 +5176,7 @@
       if (!box) return;
       box.innerHTML = TAJWEED_QUIZ.map((item, qIdx) => `
         <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
-          <p class="text-xs font-bold text-slate-800">${item.q}</p>
+          <p class="text-xs font-bold text-slate-800">${escapeHtmlText(item.q)}</p>
           <div class="grid grid-cols-3 gap-1.5">
             ${item.opts.map((opt, oIdx) => {
               const picked = APP_STATE.quizAnswers[qIdx];
@@ -4994,7 +5185,7 @@
                 if (oIdx === item.ans) btnCls = 'bg-teal-600 text-white border-teal-600';
                 else if (picked === oIdx) btnCls = 'bg-rose-600 text-white border-rose-600';
               }
-              return `<button onclick="answerTajweedQuiz(${qIdx}, ${oIdx})" class="py-1.5 px-2 rounded-xl text-[11px] font-bold transition ${btnCls}">${opt}</button>`;
+              return `<button onclick="answerTajweedQuiz(${qIdx}, ${oIdx})" class="py-1.5 px-2 rounded-xl text-[11px] font-bold transition ${btnCls}">${escapeHtmlText(opt)}</button>`;
             }).join('')}
           </div>
         </div>
@@ -5126,7 +5317,7 @@
                 </span>
               </div>
               <p class="text-[11px] ${overdueStudents.length > 0 ? 'text-rose-700 font-semibold' : 'text-slate-500'}">
-                ${overdueStudents.length > 0 ? overdueStudents.map(s => `${s.name} (${s.daysSinceLastHw}d)`).join(', ') : 'Every student submitted within 3 days'}
+                ${overdueStudents.length > 0 ? overdueStudents.map(s => `${escapeHtmlText(s.name)} (${s.daysSinceLastHw}d)`).join(', ') : 'Every student submitted within 3 days'}
               </p>
             </div>
           </div>
@@ -5151,15 +5342,15 @@
               </div>
               <div class="grid sm:grid-cols-2 gap-2.5">
                 ${overdueStudents.map(stu => `
-                  <div class="p-3 rounded-xl bg-white border border-rose-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5" data-testid="overdue-student-card-${stu.id}">
+                  <div class="p-3 rounded-xl bg-white border border-rose-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5" data-testid="overdue-student-card-${escapeHtmlText(stu.id)}">
                     <div>
                       <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="text-xs font-extrabold text-slate-900">${stu.name}</span>
+                        <span class="text-xs font-extrabold text-slate-900">${escapeHtmlText(stu.name)}</span>
                         <span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[10px] font-extrabold uppercase">
                           ${stu.daysSinceLastHw} Days Without Voice HW
                         </span>
                       </div>
-                      <p class="text-[11px] text-slate-500 mt-0.5">${stu.course} • Juz ${stu.inProgressParah} Active</p>
+                      <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtmlText(stu.course)} • Juz ${stu.inProgressParah} Active</p>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                       <button
@@ -5202,27 +5393,27 @@
           : rows.map((s) => {
               const isOverdue = s.daysSinceLastHw > 3;
               const statusBadge = isOverdue
-                ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-extrabold" data-testid="hw-overdue-badge-${s.id}">
+                ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-extrabold" data-testid="hw-overdue-badge-${escapeHtmlText(s.id)}">
                      <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
                      <span>Overdue • ${s.daysSinceLastHw} Days Ago</span>
                    </span>`
-                : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold" data-testid="hw-ontrack-badge-${s.id}">
+                : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold" data-testid="hw-ontrack-badge-${escapeHtmlText(s.id)}">
                      <i class="fa-solid fa-circle-check text-emerald-600"></i>
                      <span>On Track • ${s.daysSinceLastHw === 0 ? 'Today' : `${s.daysSinceLastHw}d ago`}</span>
                    </span>`;
 
               return `
-                <tr class="${isOverdue ? 'bg-rose-50/60 hover:bg-rose-50/90' : 'hover:bg-slate-50/80'} transition" data-testid="teacher-student-row-${s.id}">
+                <tr class="${isOverdue ? 'bg-rose-50/60 hover:bg-rose-50/90' : 'hover:bg-slate-50/80'} transition" data-testid="teacher-student-row-${escapeHtmlText(s.id)}">
                   <td class="py-3 px-2">
                     <div class="flex items-center gap-2">
-                      <span class="font-extrabold text-slate-900">${s.name}</span>
+                      <span class="font-extrabold text-slate-900">${escapeHtmlText(s.name)}</span>
                       ${isOverdue ? '<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold uppercase">&gt;3d Overdue</span>' : ''}
                     </div>
                   </td>
-                  <td class="py-3 px-2">${s.course}</td>
+                  <td class="py-3 px-2">${escapeHtmlText(s.course)}</td>
                   <td class="py-3 px-2">
                     <span class="text-teal-700 font-bold">Juz ${s.inProgressParah} Active</span>
-                    <span class="text-slate-400 text-[11px] ml-1">(${s.completedParahs}/30 • ${s.attendance} Att.)</span>
+                    <span class="text-slate-400 text-[11px] ml-1">(${s.completedParahs}/30 • ${escapeHtmlText(s.attendance)} Att.)</span>
                   </td>
                   <td class="py-3 px-2">${statusBadge}</td>
                   <td class="py-3 px-2 text-right">
@@ -5249,12 +5440,12 @@
           : TEACHER_HW_QUEUE.map(item => `
             <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
               <div>
-                <h5 class="text-xs font-extrabold text-slate-900">${item.student} • <span class="text-teal-700">${item.portion}</span></h5>
-                <span class="text-[11px] text-slate-400">Duration: ${item.duration} • ${item.course}</span>
+                <h5 class="text-xs font-extrabold text-slate-900">${escapeHtmlText(item.student)} • <span class="text-teal-700">${escapeHtmlText(item.portion)}</span></h5>
+                <span class="text-[11px] text-slate-400">Duration: ${escapeHtmlText(item.duration)} • ${escapeHtmlText(item.course)}</span>
               </div>
               <div class="flex items-center gap-1.5">
-                <button onclick="playSampleAyahAudio(${item.ayahAudioId}, '${escapeJsStr(item.student)} Homework')" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold"><i class="fa-solid fa-play"></i></button>
-                <button onclick="approveTeacherHomework(${item.id})" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">Approve A+</button>
+                <button onclick="playSampleAyahAudio(${Number(item.ayahAudioId) || 1}, '${escapeJsStr(item.student)} Homework')" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold"><i class="fa-solid fa-play"></i></button>
+                <button onclick="approveTeacherHomework(${Number(item.id) || 0})" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">Approve A+</button>
               </div>
             </div>
           `).join('');
@@ -5264,8 +5455,8 @@
       if (leaveBox) {
         leaveBox.innerHTML = TEACHER_LEAVES.map(l => `
           <div class="flex items-center justify-between py-1.5 px-3 rounded-xl bg-slate-50 text-slate-600">
-            <span><strong>${l.date}:</strong> ${l.type}</span>
-            <span class="text-[11px] font-bold text-teal-700">${l.status}</span>
+            <span><strong>${escapeHtmlText(l.date)}:</strong> ${escapeHtmlText(l.type)}</span>
+            <span class="text-[11px] font-bold text-teal-700">${escapeHtmlText(l.status)}</span>
           </div>
         `).join('');
       }
@@ -5310,6 +5501,13 @@
       TEACHER_LEAVES.unshift({ date, type, notes, status: 'Pending Admin Approval' });
       saveAcademyStateToStorage();
       renderTeacherPortal();
+      if (typeof window.submitTeacherLeaveRequestToFirestore === 'function') {
+        window.submitTeacherLeaveRequestToFirestore({
+          leaveDate: date,
+          leaveType: type,
+          notes
+        });
+      }
       showToast('Faculty leave request submitted to Admin.', 'teal');
     }
 
@@ -5325,19 +5523,19 @@
       tbody.innerHTML = filtered.map(r => {
         const isPresent = r.attendanceStatus === 'Present';
         const attBadge = r.role === 'Student'
-          ? `<span data-testid="admin-record-attendance-${r.id}" data-attendance-status="${isPresent ? 'Present' : 'Pending Check-In'}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md ${isPresent ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold' : 'bg-amber-50 text-amber-700 border border-amber-200 font-bold'} text-[10px]"><span class="w-1.5 h-1.5 rounded-full ${isPresent ? 'bg-emerald-500' : 'bg-amber-500'}"></span><span>${isPresent ? 'Present' : 'Pending Check-In'}</span></span>`
+          ? `<span data-testid="admin-record-attendance-${escapeHtmlText(r.id)}" data-attendance-status="${isPresent ? 'Present' : 'Pending Check-In'}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md ${isPresent ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold' : 'bg-amber-50 text-amber-700 border border-amber-200 font-bold'} text-[10px]"><span class="w-1.5 h-1.5 rounded-full ${isPresent ? 'bg-emerald-500' : 'bg-amber-500'}"></span><span>${isPresent ? 'Present' : 'Pending Check-In'}</span></span>`
           : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">Faculty Active</span>`;
         return `
         <tr>
-          <td class="py-3 px-2 font-mono text-[11px] text-slate-400">${r.id}</td>
-          <td class="py-3 px-2 font-extrabold text-slate-900">${r.name}</td>
-          <td class="py-3 px-2"><span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold ${r.role === 'Teacher' ? 'bg-sky-50 text-sky-700' : 'bg-teal-50 text-teal-700'}">${r.role}</span></td>
-          <td class="py-3 px-2">${r.track}</td>
-          <td class="py-3 px-2 text-slate-500 font-semibold">${r.country || 'Global'}</td>
+          <td class="py-3 px-2 font-mono text-[11px] text-slate-400">${escapeHtmlText(r.id)}</td>
+          <td class="py-3 px-2 font-extrabold text-slate-900">${escapeHtmlText(r.name)}</td>
+          <td class="py-3 px-2"><span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold ${r.role === 'Teacher' ? 'bg-sky-50 text-sky-700' : 'bg-teal-50 text-teal-700'}">${escapeHtmlText(r.role)}</span></td>
+          <td class="py-3 px-2">${escapeHtmlText(r.track)}</td>
+          <td class="py-3 px-2 text-slate-500 font-semibold">${escapeHtmlText(r.country || 'Global')}</td>
           <td class="py-3 px-2">${attBadge}</td>
-          <td class="py-3 px-2 font-bold">${r.amount}</td>
+          <td class="py-3 px-2 font-bold">${escapeHtmlText(r.amount)}</td>
           <td class="py-3 px-2 text-right">
-            <button onclick="deleteAdminRecord('${r.id}')" class="text-rose-600 hover:underline font-bold">Remove</button>
+            <button onclick="deleteAdminRecord('${escapeJsStr(r.id)}')" class="text-rose-600 hover:underline font-bold">Remove</button>
           </td>
         </tr>
       `;

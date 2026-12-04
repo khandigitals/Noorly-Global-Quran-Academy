@@ -23,6 +23,7 @@ import {
   evaluateClassroomJoinEligibility,
   extractBearerToken,
   normalizeLiveKitHttpUrl,
+  verifyRoomParticipantAccess,
 } from '../../netlify/functions/_liveAuth.js';
 
 test('buildIsolatedClassroomRoomId and parseRoomIdFromSearch generate and parse isolated concurrent class roomIds', () => {
@@ -164,6 +165,15 @@ test('Netlify backend auth helpers enforce ACTIVE_PAID/trial/staff checks and bu
     'room_qari1_stu2_s99'
   );
 
+  // Unverified email token must be blocked with 403
+  const unverified = evaluateClassroomJoinEligibility({
+    decodedToken: { uid: 'u0', email: 'unverified@test.com', email_verified: false },
+    userData: { role: 'student', status: 'ACTIVE_PAID', displayName: 'Unverified' },
+    hasAdminDoc: false,
+  });
+  assert.equal(unverified.allowed, false);
+  assert.equal(unverified.statusCode, 403);
+
   // Unpaid student must be blocked with 403
   const unpaid = evaluateClassroomJoinEligibility({
     decodedToken: { uid: 'u1', email: 'stu@test.com', email_verified: true },
@@ -248,4 +258,29 @@ test('Netlify backend auth helpers enforce ACTIVE_PAID/trial/staff checks and bu
   assert.equal(claims.video?.canPublish, true);
   assert.equal(claims.video?.canSubscribe, true);
 });
+
+test('verifyRoomParticipantAccess blocks non-participants and ended liveRooms while allowing assigned teacher, student, or admin', () => {
+  const roomDoc = {
+    teacherId: 'teacher_uid_1',
+    studentId: 'student_uid_1',
+    status: 'connected',
+  };
+
+  assert.equal(verifyRoomParticipantAccess({ roomData: roomDoc, uid: 'teacher_uid_1', role: 'teacher' }).allowed, true);
+  assert.equal(verifyRoomParticipantAccess({ roomData: roomDoc, uid: 'student_uid_1', role: 'student' }).allowed, true);
+  assert.equal(verifyRoomParticipantAccess({ roomData: roomDoc, uid: 'admin_uid_1', role: 'admin' }).allowed, true);
+
+  const intruder = verifyRoomParticipantAccess({ roomData: roomDoc, uid: 'intruder_uid', role: 'student' });
+  assert.equal(intruder.allowed, false);
+  assert.equal(intruder.statusCode, 403);
+
+  const ended = verifyRoomParticipantAccess({
+    roomData: { ...roomDoc, status: 'ended' },
+    uid: 'student_uid_1',
+    role: 'student',
+  });
+  assert.equal(ended.allowed, false);
+  assert.equal(ended.statusCode, 403);
+});
+
 

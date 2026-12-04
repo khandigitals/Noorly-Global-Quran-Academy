@@ -119,7 +119,6 @@
             <div class="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-xl border border-[#D4AF37]/30">
               <button onclick="openAuthModal('login')" class="role-quick-btn text-xs font-semibold py-1.5 rounded-lg bg-[#064E3B] hover:bg-[#022C22] text-[#FAF8F2] transition" data-role="student">Sign In</button>
               <button onclick="openAuthModal('register', 'student')" class="role-quick-btn text-xs font-semibold py-1.5 rounded-lg text-slate-700 hover:bg-[#FAF8F2] transition" data-role="teacher">Register</button>
-              <button onclick="openAdminDirectControl()" class="hidden role-quick-btn col-span-2 text-xs font-semibold py-1.5 rounded-lg bg-[#022C22] text-[#F3E5AB] transition" data-role="admin" data-i18n="role_admin">Admin</button>
             </div>
           </div>
 
@@ -145,15 +144,6 @@
           <button onclick="openTrialModal()" class="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-[#022C22] via-[#064E3B] to-[#022C22] hover:from-[#064E3B] hover:to-[#022C22] text-[#FAF8F2] border border-[#D4AF37]/50 font-bold text-xs shadow-md shadow-[#022C22]/20 flex items-center justify-center gap-2 transition">
             <i class="fa-solid fa-wand-magic-sparkles text-[#F3E5AB]"></i>
             <span data-i18n="cta_book_trial">Book 3-Day Free Trial</span>
-          </button>
-          <button
-            id="sidebar-admin-lock-btn"
-            onclick="openAdminDirectControl()"
-            aria-label="Admin Control Center"
-            title="Admin Control Center"
-            class="hidden group w-9 h-9 shrink-0 rounded-xl bg-slate-200/70 hover:bg-[#022C22] text-slate-600 hover:text-[#F3E5AB] hover:ring-2 hover:ring-[#D4AF37]/40 flex items-center justify-center transition-all duration-300"
-          >
-            <i class="fa-solid fa-lock text-xs group-hover:animate-pulse"></i>
           </button>
           <button
             onclick="signOutFirebaseUser()"
@@ -241,12 +231,6 @@
               <span data-i18n="btn_stop_audio">Stop Audio</span>
             </button>
 
-            <!-- Unified Auth / Account Modal Button (Hidden per CSS selector 1) -->
-            <button onclick="openAuthModal()" class="hidden">
-              <i class="fa-regular fa-user text-teal-600"></i>
-              <span id="header-user-label" class="hidden md:inline">Zaid Ahmed (Family)</span>
-            </button>
-
             <!-- Direct Admin Control Icon Button with Pending Trial / Unreviewed Homework Red Dot Indicator -->
             <button
               id="header-admin-control-btn"
@@ -319,21 +303,17 @@
                       <i class="fa-solid fa-chalkboard-user text-[#F3E5AB]"></i>
                       <span data-i18n="cta_launch_studio">Enter Classroom</span>
                     </button>
-                    <button onclick="openAdminDirectControl()" class="hidden">
-                      <i class="fa-solid fa-user-shield text-amber-400"></i>
-                      <span>Admin Control Center</span>
-                    </button>
                   </div>
                 </div>
 
                 <!-- Live Academy Metrics Bar -->
                 <div class="pt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 border-t border-[#D4AF37]/30">
                   <div>
-                    <div id="hero-metric-students" class="text-xl sm:text-2xl font-extrabold text-[#FAF8F2] tabular-nums">4,850+</div>
+                    <div id="hero-metric-students" class="text-xl sm:text-2xl font-extrabold text-[#FAF8F2] tabular-nums">—</div>
                     <div class="text-xs text-[#F3E5AB]/80 font-semibold" data-i18n="metric_students">Active Students</div>
                   </div>
                   <div>
-                    <div id="hero-metric-tutors" class="text-xl sm:text-2xl font-extrabold text-[#F3E5AB] tabular-nums">320+</div>
+                    <div id="hero-metric-tutors" class="text-xl sm:text-2xl font-extrabold text-[#F3E5AB] tabular-nums">—</div>
                     <div class="text-xs text-[#F3E5AB]/80 font-semibold" data-i18n="metric_tutors">Ijazah Certified Tutors</div>
                   </div>
                   <div>
@@ -1210,7 +1190,7 @@
                   </div>
                   <div id="livekit-preview-notice" role="status" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold flex items-center gap-1.5">
                     <i class="fa-solid fa-circle-info text-amber-600 shrink-0"></i>
-                    <span id="livekit-preview-notice-text">Live backend active only on deployed Netlify HTTPS URL</span>
+                    <span id="livekit-preview-notice-text">Live classroom signaling initializing...</span>
                   </div>
                 </div>
 
@@ -1220,8 +1200,8 @@
                   <div class="relative rounded-3xl overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-200 aspect-video flex flex-col justify-between p-4 text-white shadow-md">
                     <video id="remote-webrtc-video" autoplay playsinline class="absolute inset-0 w-full h-full object-cover hidden"></video>
                     <div class="flex items-center justify-between z-10">
-                      <span class="px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-sm text-[11px] font-bold flex items-center gap-1.5">
-                        Ustadh Qari Abdullah
+                      <span id="studio-teacher-name-badge" class="px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-sm text-[11px] font-bold flex items-center gap-1.5">
+                        Assigned Teacher
                       </span>
                       <button type="button" id="clear-audio-toggle-btn" onclick="toggleClearAudioMode()" aria-pressed="true" class="text-[11px] bg-teal-500/30 hover:bg-teal-500/45 border border-teal-400/50 px-2 py-0.5 rounded-md font-bold text-white transition cursor-pointer">Clear Audio: ON</button>
                     </div>
@@ -1263,7 +1243,7 @@
 
                     <div class="flex items-center justify-between z-10 relative">
                       <span class="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-sm text-[11px] font-bold">
-                        Student: <span id="studio-student-name-badge">Zaid Ahmed</span>
+                        Student: <span id="studio-student-name-badge">—</span>
                       </span>
                       <button onclick="toggleStudentMic()" id="student-mic-btn" aria-label="Toggle Microphone" class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center text-xs">
                         <i class="fa-solid fa-microphone"></i>
@@ -1492,28 +1472,28 @@
                 <i class="fa-solid fa-id-badge"></i>
               </div>
               <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-[#064E3B]">Academy Portal</span>
-                <h2 id="portal-header-title" class="text-xl sm:text-2xl font-extrabold text-[#022C22]">Student & Family Learning Portal</h2>
+                <span class="text-xs font-bold uppercase tracking-wider text-[#064E3B]" data-i18n="hdr_portal_title">Academy Portal</span>
+                <h2 id="portal-header-title" class="text-xl sm:text-2xl font-extrabold text-[#022C22]" data-i18n="portal_auth_req_title">Academy Portal (Authentication Required)</h2>
               </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
               <div class="bg-slate-100 p-1.5 rounded-2xl flex gap-1">
                 <button onclick="switchPortalRole('student')" data-prole="student" class="portal-role-tab px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-sm transition">
-                  <i class="fa-solid fa-user-graduate mr-1"></i>Student
+                  <i class="fa-solid fa-user-graduate mr-1"></i><span data-i18n="role_student">Student</span>
                 </button>
                 <button onclick="switchPortalRole('teacher')" data-prole="teacher" class="portal-role-tab px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                  <i class="fa-solid fa-chalkboard-user mr-1"></i>Teacher
+                  <i class="fa-solid fa-chalkboard-user mr-1"></i><span data-i18n="role_teacher">Teacher</span>
                 </button>
                 <button onclick="switchPortalRole('admin')" data-prole="admin" class="portal-role-tab px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                  <i class="fa-solid fa-user-shield mr-1"></i>Administration
+                  <i class="fa-solid fa-user-shield mr-1"></i><span data-i18n="role_admin">Administration</span>
                 </button>
               </div>
               <button onclick="openAuthModal('register', 'student')" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-user-plus"></i><span>New Registration</span>
+                <i class="fa-solid fa-user-plus"></i><span data-i18n="portal_new_reg">New Registration</span>
               </button>
               <button onclick="openAuthModal('login')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-                <i class="fa-solid fa-key mr-1"></i>Sign In
+                <i class="fa-solid fa-key mr-1"></i><span data-i18n="portal_sign_in">Sign In</span>
               </button>
             </div>
           </div>
@@ -1572,20 +1552,64 @@
             </div>
           </div>
 
+          <!-- Unauthenticated Guest Guard inside #tab-portal -->
+          <div
+            id="portal-unauthenticated-guard"
+            data-testid="portal-unauthenticated-guard"
+            class="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200/90 shadow-soft max-w-3xl mx-auto space-y-6"
+          >
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#022C22] to-[#064E3B] border border-[#D4AF37]/45 text-[#F3E5AB] flex items-center justify-center text-2xl shrink-0 shadow-md">
+                <i class="fa-solid fa-lock"></i>
+              </div>
+              <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-teal-700" data-i18n="portal_guard_badge">
+                  Zero-Trust Role-Based Access Control (RBAC)
+                </span>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900" data-i18n="portal_guard_title">
+                  Sign in to open your Noorly Portal
+                </h3>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed" data-i18n="portal_guard_desc">
+                  Student, Teacher, and Executive Administration dashboards require a verified account. Sign in or register below to access your classes, tuition status, and progress records.
+                </p>
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                data-testid="portal-guard-signin-btn"
+                onclick="openAuthModal('login')"
+                class="py-3.5 px-5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-2 transition"
+              >
+                <i class="fa-solid fa-right-to-bracket"></i>
+                <span data-i18n="portal_sign_in">Sign In</span>
+              </button>
+              <button
+                type="button"
+                data-testid="portal-guard-register-btn"
+                onclick="openAuthModal('register', 'student')"
+                class="py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-2 transition"
+              >
+                <i class="fa-solid fa-user-plus"></i>
+                <span data-i18n="portal_guard_register">Register as Student / Teacher</span>
+              </button>
+            </div>
+          </div>
+
           <!-- =============================================================== -->
           <!-- PORTAL 4A: STUDENT & FAMILY PORTAL (LOCKED UNTIL VERIFIED)      -->
           <!-- =============================================================== -->
           <section id="portal-view-student" class="portal-role-view hidden space-y-6">
             <div class="bg-gradient-to-r from-teal-50/80 via-white to-sky-50/80 rounded-3xl p-5 border border-teal-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-bold text-slate-600 mr-1"><i class="fa-solid fa-users text-teal-600 mr-1"></i> Select Student:</span>
+                <span class="text-xs font-bold text-slate-600 mr-1"><i class="fa-solid fa-users text-teal-600 mr-1"></i> <span data-i18n="stu_select_student">Select Student:</span></span>
                 <div id="sibling-switcher-buttons" class="flex flex-wrap gap-2"></div>
               </div>
 
               <div class="flex flex-wrap items-center gap-2">
                 <div id="student-portal-fee-pill" class="px-3.5 py-2 rounded-xl bg-white border border-teal-200 text-xs font-bold text-slate-700 shadow-xs flex items-center gap-1.5">
                   <i class="fa-solid fa-coins text-teal-600"></i>
-                  <span>Monthly Tuition:</span>
+                  <span data-i18n="stu_monthly_tuition">Monthly Tuition:</span>
                   <span class="font-extrabold text-teal-700">$65/mo</span>
                 </div>
                 <button
@@ -1596,15 +1620,15 @@
                   class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition"
                 >
                   <i class="fa-brands fa-whatsapp text-sm"></i>
-                  <span>Quick Connect</span>
+                  <span data-i18n="stu_quick_connect">Quick Connect</span>
                 </button>
                 <button onclick="previewPrintableDocument('reportCard')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-teal-50 text-teal-800 border border-teal-300 text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
                   <i class="fa-solid fa-file-pdf text-teal-600"></i>
-                  <span>Report Card</span>
+                  <span data-i18n="stu_report_card">Report Card</span>
                 </button>
                 <button onclick="previewPrintableDocument('invoice')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
                   <i class="fa-solid fa-file-invoice-dollar text-sky-600"></i>
-                  <span>Fee Receipt</span>
+                  <span data-i18n="stu_fee_receipt">Fee Receipt</span>
                 </button>
               </div>
             </div>
@@ -1626,7 +1650,7 @@
                         Instant Teacher Hotline
                       </span>
                       <span id="qc-assigned-tutor-badge" class="text-xs font-extrabold text-teal-800">
-                        Assigned Teacher: Qari Abdullah Al-Makki (+92 300 5550101)
+                        Assigned Teacher: —
                       </span>
                     </div>
                     <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
@@ -1642,7 +1666,7 @@
                   <a
                     id="student-quick-connect-wa-link"
                     data-testid="student-quick-connect-wa-link"
-                    href="https://wa.me/923005550101?text=Assalamu%20Alaikum"
+                    href="https://wa.me/"
                     target="_blank"
                     rel="noopener noreferrer"
                     onclick="handleQuickConnectLaunch()"
@@ -1662,7 +1686,7 @@
                   <input
                     id="qc-user-phone-input"
                     type="tel"
-                    value="+44 7700 900412"
+                    value=""
                     oninput="updateStudentQuickConnectWhatsApp()"
                     placeholder="e.g. +44 7700 900412 or +92 300 1234567"
                     class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500"
@@ -1723,19 +1747,19 @@
 
             <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-soft inline-flex flex-wrap gap-1.5">
               <button onclick="switchStudentSubTab('classes')" data-stutab="classes" class="stu-subtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-sm flex items-center gap-1.5 transition">
-                <i class="fa-regular fa-calendar-days"></i><span>Classes & Daily Diary</span>
+                <i class="fa-regular fa-calendar-days"></i><span data-i18n="stu_subtab_classes">Classes &amp; Daily Diary</span>
               </button>
               <button onclick="switchStudentSubTab('homework')" data-stutab="homework" class="stu-subtab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-microphone"></i><span>Voice Homework & Quiz</span>
+                <i class="fa-solid fa-microphone"></i><span data-i18n="stu_subtab_homework">Voice Homework &amp; Quiz</span>
               </button>
               <button onclick="switchStudentSubTab('progress')" data-stutab="progress" class="stu-subtab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-chart-line"></i><span>Student Progress &amp; 30-Parah Map</span>
+                <i class="fa-solid fa-chart-line"></i><span data-i18n="stu_subtab_progress">Student Progress &amp; 30-Parah Map</span>
               </button>
               <button onclick="window.focusStudentDailyStreak && window.focusStudentDailyStreak()" data-stutab="streak" data-testid="student-subtab-streak-btn" class="stu-subtab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-fire text-amber-500"></i><span>Daily Learning Streak</span>
+                <i class="fa-solid fa-fire text-amber-500"></i><span data-i18n="stu_subtab_streak">Daily Learning Streak</span>
               </button>
               <button onclick="switchStudentSubTab('milestones')" data-stutab="milestones" data-testid="student-subtab-milestones-btn" class="stu-subtab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-medal"></i><span>Student Milestones &amp; Badges</span>
+                <i class="fa-solid fa-medal"></i><span data-i18n="stu_subtab_milestones">Student Milestones &amp; Badges</span>
               </button>
             </div>
 
@@ -1757,7 +1781,7 @@
                         <span id="student-daily-attendance-status-text">Pending Check-In</span>
                       </span>
                     </div>
-                    <h3 id="student-daily-checkin-heading" class="text-sm sm:text-base font-extrabold text-slate-900">Mark Today's Class Attendance for Zaid Ahmed</h3>
+                    <h3 id="student-daily-checkin-heading" class="text-sm sm:text-base font-extrabold text-slate-900">Mark Today's Class Attendance</h3>
                     <p id="student-daily-checkin-subtext" class="text-xs text-slate-500">Check in before or during your 1-on-1 session to mark your status as <strong class="text-teal-700">Present</strong> in the Admin Student Directory.</p>
                   </div>
                 </div>
@@ -1791,8 +1815,8 @@
               <div class="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h3 class="text-base font-extrabold text-slate-900">Weekly Class Schedule</h3>
-                    <p id="student-active-course-label" class="text-xs text-teal-700 font-semibold">Course: Hifz-ul-Quran • Teacher: Qari Abdullah</p>
+                    <h3 class="text-base font-extrabold text-slate-900" data-i18n="stu_schedule_title">Weekly Class Schedule</h3>
+                    <p id="student-active-course-label" class="text-xs text-teal-700 font-semibold">Course: — • Teacher: —</p>
                   </div>
                   <select id="student-tz-select" aria-label="Select Student Timezone" onchange="renderStudentSchedule()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700">
                     <option value="PKT">Pakistan Time (PKT)</option>
@@ -1807,8 +1831,8 @@
               <div class="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 class="text-base font-extrabold text-slate-900">Daily Sabaq, Sabqi & Manzil Diary</h3>
-                    <p class="text-xs text-slate-500">Recorded class entries, teacher-to-student feedback & self-reflection</p>
+                    <h3 class="text-base font-extrabold text-slate-900" data-i18n="stu_diary_title">Daily Sabaq, Sabqi &amp; Manzil Diary</h3>
+                    <p class="text-xs text-slate-500" data-i18n="stu_diary_sub">Recorded class entries, teacher-to-student feedback &amp; self-reflection</p>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span id="student-diary-mini-checkin-pill" data-testid="student-diary-mini-checkin-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">
@@ -1842,13 +1866,13 @@
               <div class="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft space-y-4">
                 <div class="flex items-center justify-between">
                   <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-teal-600">Recitation Practice</span>
-                    <h3 class="text-base font-extrabold text-slate-900">Voice Homework Recorder</h3>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-teal-600" data-i18n="stu_voice_eyebrow">Recitation Practice</span>
+                    <h3 class="text-base font-extrabold text-slate-900" data-i18n="stu_voice_title">Voice Homework Recorder</h3>
                   </div>
                   <span id="recorder-timer-badge" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">00:00</span>
                 </div>
 
-                <p class="text-xs text-slate-500">Record your lesson recitation and send it directly to your teacher for feedback.</p>
+                <p class="text-xs text-slate-500" data-i18n="stu_voice_desc">Record your lesson recitation and send it directly to your teacher for feedback.</p>
 
                 <div id="recorder-waveform" class="h-14 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center gap-1.5 px-4">
                   <span class="text-xs font-semibold text-slate-400">Tap Start Recording when you are ready to recite...</span>
@@ -1856,13 +1880,13 @@
 
                 <div class="flex items-center gap-2">
                   <button onclick="toggleVoiceRecording()" id="voice-record-btn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
-                    <i class="fa-solid fa-microphone"></i><span>Start Recording</span>
+                    <i class="fa-solid fa-microphone"></i><span data-i18n="stu_voice_start">Start Recording</span>
                   </button>
                   <button onclick="playRecordedHomework()" id="voice-play-btn" disabled class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold transition">
-                    <i class="fa-solid fa-play mr-1"></i>Listen
+                    <i class="fa-solid fa-play mr-1"></i><span data-i18n="stu_voice_listen">Listen</span>
                   </button>
                   <button onclick="submitVoiceHomeworkToTeacher()" id="voice-submit-btn" disabled class="px-4 py-2.5 rounded-xl bg-teal-600/40 text-white text-xs font-bold transition">
-                    <i class="fa-solid fa-paper-plane mr-1"></i>Send
+                    <i class="fa-solid fa-paper-plane mr-1"></i><span data-i18n="stu_voice_send">Send</span>
                   </button>
                 </div>
               </div>
@@ -1870,8 +1894,8 @@
               <div class="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft space-y-4">
                 <div class="flex items-center justify-between">
                   <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Quick Practice</span>
-                    <h3 class="text-base font-extrabold text-slate-900">Tajweed Practice Quiz</h3>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600" data-i18n="stu_quiz_eyebrow">Quick Practice</span>
+                    <h3 class="text-base font-extrabold text-slate-900" data-i18n="stu_quiz_title">Tajweed Practice Quiz</h3>
                   </div>
                   <span id="quiz-score-badge" class="text-xs font-extrabold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">Score: 0/3</span>
                 </div>
@@ -1883,8 +1907,8 @@
             <div id="stu-subview-progress" class="stu-subview hidden bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 class="text-base font-extrabold text-slate-900">30-Parah (Juz) Progress Map</h3>
-                  <p class="text-xs text-slate-500">Tap any Juz below to update completion progress for <span id="parah-map-student-name" class="font-bold text-teal-700">Zaid Ahmed</span></p>
+                  <h3 class="text-base font-extrabold text-slate-900" data-i18n="stu_parah_title">30-Parah (Juz) Progress Map</h3>
+                  <p class="text-xs text-slate-500">Tap any Juz below to update completion progress for <span id="parah-map-student-name" class="font-bold text-teal-700">—</span></p>
                 </div>
                 <div class="flex flex-wrap items-center gap-3 text-xs font-bold">
                   <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-teal-600 inline-block"></span> Completed</span>
@@ -1923,19 +1947,19 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-soft inline-flex flex-wrap gap-1.5">
                 <button onclick="switchTeacherSubTab('students')" data-tchtabs="students" class="tch-subtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-sm flex items-center gap-1.5 transition">
-                  <i class="fa-solid fa-users"></i><span>My Students &amp; Analytics</span>
+                  <i class="fa-solid fa-users"></i><span data-i18n="tch_subtab_students">My Students &amp; Analytics</span>
                 </button>
                 <button onclick="switchTeacherSubTab('homework')" data-tchtabs="homework" class="tch-subtab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition">
-                  <i class="fa-solid fa-headphones"></i><span>Voice Homework</span>
+                  <i class="fa-solid fa-headphones"></i><span data-i18n="tch_subtab_homework">Voice Homework</span>
                   <span id="teacher-hw-count-badge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">2 Pending</span>
                 </button>
                 <button onclick="switchTeacherSubTab('leave')" data-tchtabs="leave" class="tch-subtab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition">
-                  <i class="fa-regular fa-calendar-minus"></i><span>Leave Requests</span>
+                  <i class="fa-regular fa-calendar-minus"></i><span data-i18n="tch_subtab_leave">Leave Requests</span>
                 </button>
               </div>
 
               <button onclick="previewPrintableDocument('salarySlip')" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
-                <i class="fa-solid fa-print"></i><span>Monthly Salary Slip</span>
+                <i class="fa-solid fa-print"></i><span data-i18n="tch_salary_btn">Monthly Salary Slip</span>
               </button>
             </div>
 
@@ -1945,8 +1969,8 @@
             <div id="tch-subview-students" class="tch-subview bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 class="text-base font-extrabold text-slate-900">Assigned Students &amp; Daily Lesson Grading</h3>
-                  <p class="text-xs text-slate-500">Ustadh Qari Abdullah Al-Makki • Senior Tajweed &amp; Hifz Faculty Roster</p>
+                  <h3 class="text-base font-extrabold text-slate-900" data-i18n="tch_roster_title">Assigned Students &amp; Daily Lesson Grading</h3>
+                  <p id="teacher-roster-subtitle" class="text-xs text-slate-500">Assigned Faculty Roster &amp; Tajweed Evaluation</p>
                 </div>
                 <div class="bg-slate-100 p-1 rounded-xl inline-flex flex-wrap gap-1 self-start sm:self-auto">
                   <button
@@ -1986,12 +2010,12 @@
             </div>
 
             <div id="tch-subview-homework" class="tch-subview hidden bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft space-y-4">
-              <h3 class="text-base font-extrabold text-slate-900">Student Voice Recitations Waiting for Review</h3>
+              <h3 class="text-base font-extrabold text-slate-900" data-i18n="tch_hw_title">Student Voice Recitations Waiting for Review</h3>
               <div id="teacher-homework-queue" class="space-y-3"></div>
             </div>
 
             <div id="tch-subview-leave" class="tch-subview hidden bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft space-y-4 max-w-2xl">
-              <h3 class="text-base font-extrabold text-slate-900">Request Time Off or a Substitute Teacher</h3>
+              <h3 class="text-base font-extrabold text-slate-900" data-i18n="tch_leave_title">Request Time Off or a Substitute Teacher</h3>
               <div class="grid sm:grid-cols-2 gap-3">
                 <input id="teacher-leave-date" aria-label="Leave Date" type="date" value="2026-11-25" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold" />
                 <select id="teacher-leave-type" aria-label="Leave Type" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold">
@@ -2001,7 +2025,7 @@
                 </select>
               </div>
               <input id="teacher-leave-notes" type="text" placeholder="Notes for substitute teacher..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold" />
-              <button onclick="submitTeacherLeaveRequest()" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+              <button onclick="submitTeacherLeaveRequest()" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition" data-i18n="tch_leave_submit">
                 Submit Request
               </button>
               <div id="teacher-leaves-list" class="space-y-2 pt-3 border-t border-slate-100 text-xs"></div>
@@ -2065,22 +2089,22 @@
                       <span class="text-[11px] font-bold uppercase tracking-wider text-teal-300">Global Command Center • Unlocked</span>
                       <span id="admin-cloud-badge" class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">Firestore Connected</span>
                     </div>
-                    <h3 class="text-lg sm:text-xl font-extrabold">Noorly Worldwide Academy Operations</h3>
+                    <h3 class="text-lg sm:text-xl font-extrabold" data-i18n="adm_console_title">Noorly Worldwide Academy Operations</h3>
                   </div>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
                   <button onclick="syncAcademyStateToFirestore(false)" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-cloud-arrow-up"></i>
-                    <span>Sync to Cloud DB</span>
+                    <span data-i18n="adm_sync_btn">Sync to Cloud DB</span>
                   </button>
                   <button onclick="openAddRecordModal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-user-plus"></i>
-                    <span>Add Student / Teacher</span>
+                    <span data-i18n="adm_add_person_btn">Add Student / Teacher</span>
                   </button>
                   <button onclick="lockExecutiveAdmin()" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 text-xs font-bold flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-lock"></i>
-                    <span>Lock Admin</span>
+                    <span data-i18n="adm_lock_btn">Lock Admin</span>
                   </button>
                 </div>
               </div>
@@ -2088,23 +2112,23 @@
               <!-- 4 Executive KPI Cards -->
               <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-soft">
-                  <span class="text-xs font-bold text-slate-400 uppercase">Enrolled Students</span>
-                  <div id="admin-kpi-students" class="text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">4,852</div>
+                  <span class="text-xs font-bold text-slate-400 uppercase" data-i18n="adm_kpi_students">Enrolled Students</span>
+                  <div id="admin-kpi-students" class="text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">—</div>
                   <span class="text-xs text-teal-600 font-bold">Across 42 countries</span>
                 </div>
                 <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-soft">
-                  <span class="text-xs font-bold text-slate-400 uppercase">Certified Teachers</span>
-                  <div id="admin-kpi-teachers" class="text-3xl font-extrabold text-teal-600 mt-1 tabular-nums">324</div>
-                  <span id="admin-kpi-leaves-sub" class="text-xs text-slate-500 font-semibold">99.2% classes held on time</span>
+                  <span class="text-xs font-bold text-slate-400 uppercase" data-i18n="adm_kpi_teachers">Certified Teachers</span>
+                  <div id="admin-kpi-teachers" class="text-3xl font-extrabold text-teal-600 mt-1 tabular-nums">—</div>
+                  <span id="admin-kpi-leaves-sub" class="text-xs text-slate-500 font-semibold">Loading faculty status...</span>
                 </div>
                 <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-soft">
-                  <span class="text-xs font-bold text-slate-400 uppercase">Trial Admissions Queue</span>
-                  <div id="admin-kpi-trials" class="text-3xl font-extrabold text-amber-600 mt-1 tabular-nums">4</div>
+                  <span class="text-xs font-bold text-slate-400 uppercase" data-i18n="adm_kpi_trials">Trial Admissions Queue</span>
+                  <div id="admin-kpi-trials" class="text-3xl font-extrabold text-amber-600 mt-1 tabular-nums">—</div>
                   <span class="text-xs text-amber-700 font-bold">Ready for tutor assignment</span>
                 </div>
                 <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-soft">
-                  <span class="text-xs font-bold text-slate-400 uppercase">Monthly Tuition</span>
-                  <div id="admin-kpi-revenue" class="text-3xl font-extrabold text-sky-600 mt-1 tabular-nums">$142,800</div>
+                  <span class="text-xs font-bold text-slate-400 uppercase" data-i18n="adm_kpi_revenue">Monthly Tuition</span>
+                  <div id="admin-kpi-revenue" class="text-3xl font-extrabold text-sky-600 mt-1 tabular-nums">—</div>
                   <span class="text-xs text-emerald-600 font-bold">Healthy monthly balance</span>
                 </div>
               </div>
@@ -2112,25 +2136,25 @@
               <!-- Clean Nested Navigation inside Administration (7 Modules) -->
               <div class="bg-white rounded-2xl p-1.5 border border-slate-200/80 shadow-soft flex flex-wrap items-center gap-1">
                 <button onclick="switchAdminSubTab('directory')" data-admtab="directory" class="adm-subtab-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-teal-600 text-white shadow-sm flex items-center gap-1.5 transition whitespace-nowrap">
-                  <i class="fa-solid fa-address-book"></i><span>1. Students & Teachers</span>
+                  <i class="fa-solid fa-address-book"></i><span data-i18n="adm_subtab_dir">1. Students &amp; Teachers</span>
                 </button>
                 <button onclick="switchAdminSubTab('trials')" data-admtab="trials" class="adm-subtab-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition whitespace-nowrap">
-                  <i class="fa-solid fa-user-check"></i><span>2. Trial Leads & Admissions</span>
+                  <i class="fa-solid fa-user-check"></i><span data-i18n="adm_subtab_trials">2. Trial Leads &amp; Admissions</span>
                 </button>
                 <button onclick="switchAdminSubTab('timetable')" data-admtab="timetable" class="adm-subtab-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition whitespace-nowrap">
-                  <i class="fa-solid fa-earth-americas"></i><span>3. Global Shifts & Leaves</span>
+                  <i class="fa-solid fa-earth-americas"></i><span data-i18n="adm_subtab_shifts">3. Global Shifts &amp; Leaves</span>
                 </button>
                 <button onclick="switchAdminSubTab('accounts')" data-admtab="accounts" class="adm-subtab-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition whitespace-nowrap">
-                  <i class="fa-solid fa-coins"></i><span>4. Tuition & Payroll</span>
+                  <i class="fa-solid fa-coins"></i><span data-i18n="adm_subtab_accounts">4. Tuition &amp; Payroll</span>
                 </button>
                 <button onclick="switchAdminSubTab('settings')" data-admtab="settings" class="adm-subtab-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition whitespace-nowrap">
-                  <i class="fa-solid fa-bullhorn"></i><span>5. Broadcast & Settings</span>
+                  <i class="fa-solid fa-bullhorn"></i><span data-i18n="adm_subtab_settings">5. Broadcast &amp; Settings</span>
                 </button>
                 <button onclick="switchAdminSubTab('backup')" data-admtab="backup" class="adm-subtab-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition whitespace-nowrap">
-                  <i class="fa-solid fa-floppy-disk"></i><span>6. Cloud & Backup</span>
+                  <i class="fa-solid fa-floppy-disk"></i><span data-i18n="adm_subtab_backup">6. Cloud &amp; Backup</span>
                 </button>
                 <button onclick="switchAdminSubTab('audit')" data-admtab="audit" id="admin-subtab-audit-btn" class="adm-subtab-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition whitespace-nowrap">
-                  <i class="fa-solid fa-clipboard-list"></i><span>7. Audit Logs</span>
+                  <i class="fa-solid fa-clipboard-list"></i><span data-i18n="adm_subtab_audit">7. Audit Logs</span>
                 </button>
               </div>
 
@@ -2327,7 +2351,7 @@
                       </div>
                       <div class="pt-2 border-t border-slate-200 flex items-baseline justify-between">
                         <span class="text-xs font-bold text-slate-500">Converted Amount:</span>
-                        <span id="admin-fx-result" class="text-xl font-extrabold text-teal-700 tabular-nums">₨ 417,000</span>
+                        <span id="admin-fx-result" class="text-xl font-extrabold text-teal-700 tabular-nums">—</span>
                       </div>
                     </div>
                   </div>
@@ -2336,19 +2360,19 @@
                     <h3 class="text-base font-extrabold text-slate-900 mb-2">Monthly Account Summary</h3>
                     <div class="flex justify-between py-2 border-b border-slate-100">
                       <span class="text-slate-500">Total Tuition Received:</span>
-                      <span class="font-extrabold text-slate-800 tabular-nums">$142,800</span>
+                      <span id="admin-summary-tuition" class="font-extrabold text-slate-800 tabular-nums">—</span>
                     </div>
                     <div class="flex justify-between py-2 border-b border-slate-100">
                       <span class="text-slate-500">Teacher Salaries & Bonuses:</span>
-                      <span class="font-extrabold text-rose-600 tabular-nums">-$74,200</span>
+                      <span id="admin-summary-salaries" class="font-extrabold text-rose-600 tabular-nums">—</span>
                     </div>
                     <div class="flex justify-between py-2 border-b border-slate-100">
                       <span class="text-slate-500">Online Classroom & Operations:</span>
-                      <span class="font-extrabold text-rose-600 tabular-nums">-$13,750</span>
+                      <span id="admin-summary-ops" class="font-extrabold text-rose-600 tabular-nums">—</span>
                     </div>
                     <div class="flex justify-between py-3 px-4 rounded-xl bg-teal-50 text-teal-900 font-extrabold text-sm">
                       <span>Monthly Balance:</span>
-                      <span class="tabular-nums">$54,850</span>
+                      <span id="admin-summary-balance" class="tabular-nums">—</span>
                     </div>
                   </div>
                 </div>

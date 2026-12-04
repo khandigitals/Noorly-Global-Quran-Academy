@@ -206,6 +206,10 @@ function syncDomStatusIndicators(): void {
   if (studentBadgeEl) {
     studentBadgeEl.textContent = runtimeState.studentName;
   }
+  const teacherBadgeEl = document.getElementById('studio-teacher-name-badge');
+  if (teacherBadgeEl) {
+    teacherBadgeEl.textContent = runtimeState.teacherName || 'Assigned Teacher';
+  }
   liveClassroomEngine.syncLiveKitDomUi();
 }
 

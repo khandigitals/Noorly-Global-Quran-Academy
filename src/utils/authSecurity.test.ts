@@ -211,7 +211,7 @@ test('resolvePortalAccessGate strictly enforces email verification, pending teac
   assert.equal(
     resolvePortalAccessGate({
       authReady: true,
-      firebaseUser: { uid: 'admin-uid', email: 'mnc.sahjavi@gmail.com', emailVerified: true },
+      firebaseUser: { uid: 'admin-uid', email: 'admin@noorly.academy', emailVerified: true },
       profile: null,
       isVerifiedAdmin: true,
     }),

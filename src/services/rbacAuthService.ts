@@ -191,6 +191,7 @@ export function enforceStrictDomIsolation() {
   if (typeof document === 'undefined') return;
   const snap = getRbacSnapshot();
   const role = snap.role;
+  (window as unknown as Record<string, unknown>).__NOORLY_ACTIVE_ROLE = role;
 
   // 1. Live Classroom (#tab-studio): Strictly detached for GUEST
   if (role === 'GUEST') {
@@ -202,6 +203,7 @@ export function enforceStrictDomIsolation() {
   // 2. Student Portal (#portal-view-student): Attached ONLY for STUDENT
   if (hasAccess(role, 'STUDENT_PORTAL')) {
     attachDomElementById('portal-view-student');
+    (window as unknown as { renderStudentPortal?: () => void }).renderStudentPortal?.();
   } else {
     detachDomElementById('portal-view-student');
   }
@@ -259,7 +261,16 @@ export function enforceStrictDomIsolation() {
     sidebarAdminRoleBtn?.classList.add('hidden');
   }
 
-  // 8. Show active role visibility inside `#tab-portal`
+  // 8. Show active role visibility & unauthenticated guard inside `#tab-portal`
+  const unauthGuardEl = document.getElementById('portal-unauthenticated-guard');
+  if (unauthGuardEl) {
+    if (role === 'GUEST') {
+      unauthGuardEl.classList.remove('hidden');
+    } else {
+      unauthGuardEl.classList.add('hidden');
+    }
+  }
+
   const studentEl = document.getElementById('portal-view-student');
   const teacherEl = document.getElementById('portal-view-teacher');
   const adminEl = document.getElementById('portal-view-admin');

@@ -88,7 +88,11 @@ const InlinePortalHelpBanner: React.FC<InlinePortalHelpBannerProps> = ({
       <section
         data-testid={`inline-help-banner-${mode.toLowerCase()}`}
         aria-label="Student and Teacher Help & Support Bar"
-        className="rounded-3xl bg-gradient-to-r from-teal-900 via-slate-900 to-teal-950 text-white p-4 sm:p-5 border border-teal-700/50 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+        className={`${
+          mode === 'WORSHIP'
+            ? 'hidden'
+            : 'flex flex-col lg:flex-row lg:items-center justify-between'
+        } rounded-3xl bg-gradient-to-r from-teal-900 via-slate-900 to-teal-950 text-white p-4 sm:p-5 border border-teal-700/50 shadow-md gap-4`}
       >
         <div className="flex items-start sm:items-center gap-3.5">
           <span className="w-11 h-11 rounded-2xl bg-teal-500/20 border border-teal-400/40 text-teal-300 flex items-center justify-center shrink-0 text-lg">

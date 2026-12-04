@@ -1,5 +1,3 @@
-const ADMIN_OWNER_EMAIL = 'mnc.sahjavi@gmail.com';
-
 export function jsonResponse(statusCode, payload) {
   return {
     statusCode,
@@ -82,7 +80,7 @@ function parseTimestampMs(val) {
 
 /**
  * Pure authorization evaluator for Live Classroom access:
- * - Allows verified Admin or active Teacher.
+ * - Allows verified Admin (token.admin === true or /admins/{uid} doc) or active Teacher.
  * - Allows Student ONLY when status is ACTIVE_PAID (or active + feeStatus === 'paid')
  *   OR when student has a non-expired active trial.
  * - Blocks pending, suspended, rejected, unpaid, or expired accounts with 403.
@@ -96,16 +94,23 @@ export function evaluateClassroomJoinEligibility({
   if (!decodedToken || !decodedToken.uid) {
     return { allowed: false, statusCode: 401, reason: 'Missing verified authentication token.' };
   }
+  if (decodedToken.email_verified !== true) {
+    return {
+      allowed: false,
+      statusCode: 403,
+      reason: 'Email verification is required before joining the live classroom.',
+    };
+  }
 
-  const email = String(decodedToken.email || '').toLowerCase();
-  const isOwnerAdmin = Boolean(decodedToken.email_verified && email === ADMIN_OWNER_EMAIL);
   const envAdminUid = String(process.env.FIREBASE_ADMIN_UID || '').trim();
   const isEnvAdmin = Boolean(
     envAdminUid &&
       envAdminUid !== 'REPLACE_WITH_YOUR_FIREBASE_ADMIN_UID' &&
       decodedToken.uid === envAdminUid
   );
-  const isAdmin = Boolean(decodedToken.admin === true || hasAdminDoc || isOwnerAdmin || isEnvAdmin);
+  const isAdmin = Boolean(
+    decodedToken.email_verified && (decodedToken.admin === true || hasAdminDoc || isEnvAdmin)
+  );
 
   if (isAdmin) {
     return {
@@ -189,4 +194,42 @@ export function evaluateClassroomJoinEligibility({
     reason:
       'Access blocked: ACTIVE_PAID tuition status or an active trial is required to join the live classroom.',
   };
+}
+
+/**
+ * Verifies that an authenticated caller is authorized to join the requested Firestore `liveRooms/{roomId}`:
+ * - Admin is always permitted.
+ * - If `roomData` exists, caller UID must match `teacherId` or `studentId`.
+ * - If `roomData` does not exist yet, caller must still be an active participant (`teacher`, `student`, or `admin`).
+ */
+export function verifyRoomParticipantAccess({
+  roomData,
+  uid,
+  role,
+}) {
+  if (!uid) {
+    return { allowed: false, statusCode: 401, reason: 'Missing verified caller UID.' };
+  }
+  if (role === 'admin') {
+    return { allowed: true };
+  }
+  if (roomData && typeof roomData === 'object') {
+    const isTeacher = roomData.teacherId === uid;
+    const isStudent = roomData.studentId === uid;
+    if (!isTeacher && !isStudent) {
+      return {
+        allowed: false,
+        statusCode: 403,
+        reason: 'Access denied: you are not an assigned teacher or student participant for this live room.',
+      };
+    }
+    if (roomData.status === 'ended') {
+      return {
+        allowed: false,
+        statusCode: 403,
+        reason: 'This live classroom session has already ended.',
+      };
+    }
+  }
+  return { allowed: true };
 }

@@ -160,11 +160,52 @@ async function startServer() {
     }
   });
 
-  app.all('/api/live/*', (_req, res) => {
-    res.status(404).json({
-      error: 'Live backend active only on deployed Netlify HTTPS URL',
-      previewFallback: true,
-    });
+  const forwardLiveFunction = async (
+    req: express.Request,
+    res: express.Response,
+    fnHandler: (
+      event: {
+        httpMethod: string;
+        headers: Record<string, string | string[] | undefined>;
+        body: string | null;
+      },
+      options?: { allowDefaultCredentials?: boolean }
+    ) => Promise<{ statusCode: number; headers?: Record<string, string>; body: string }>
+  ) => {
+    const result = await fnHandler(
+      {
+        httpMethod: req.method,
+        headers: req.headers,
+        body: req.body && Object.keys(req.body).length > 0 ? JSON.stringify(req.body) : null,
+      },
+      { allowDefaultCredentials: true }
+    );
+    if (result.headers) {
+      for (const [key, val] of Object.entries(result.headers)) {
+        res.setHeader(key, val);
+      }
+    }
+    res.status(result.statusCode).send(result.body);
+  };
+
+  app.all('/api/live/token', async (req, res) => {
+    const { handleLiveTokenRequest } = await import('./netlify/functions/token.ts');
+    await forwardLiveFunction(req, res, handleLiveTokenRequest);
+  });
+
+  app.all('/api/live/issue-token', async (req, res) => {
+    const { handleLiveTokenRequest } = await import('./netlify/functions/token.ts');
+    await forwardLiveFunction(req, res, handleLiveTokenRequest);
+  });
+
+  app.all('/api/live/end-class', async (req, res) => {
+    const { handler: endClassHandler } = await import('./netlify/functions/end-class.js');
+    await forwardLiveFunction(req, res, endClassHandler);
+  });
+
+  app.all('/api/live/provision-admin', async (req, res) => {
+    const { handleProvisionAdminRequest } = await import('./netlify/functions/provision-admin.ts');
+    await forwardLiveFunction(req, res, handleProvisionAdminRequest);
   });
 
   if (process.env.NODE_ENV !== 'production') {

@@ -7,8 +7,8 @@
 | Area | File | Line | What Was Happening | Impact | Status | How It Was Fixed |
 |---|---|---|---|---|---|---|
 | Unsanitized HTML Rendering | `src/adminControl.ts` | 787 | User-entered student names, trial booking details, leave notes, and audit log fields were interpolated directly into `innerHTML` templates. | High | Fixed | Added `escapeHtml()` and escaped all dynamic record, trial lead, leave, invoice, and audit log values before rendering into the DOM. |
-| Admin Role Verification on Google Sign-In | `src/adminControl.ts` | 1762 | Signing in via Google Popup with the `'admin'` role flag unlocked the client-side Executive Admin console without checking if the signed-in Google email matched the academy owner email. | High | Fixed | Verified that `user.email.toLowerCase()` matches `ADMIN_OWNER_EMAIL` (`mnc.sahjavi@gmail.com`) before unlocking the Executive Admin console. |
-| Directory Deletion & Audit Log Sync | `src/adminControl.ts` | 1873 | `deleteAdminRecord` expected a numeric array index even though table buttons passed a string record ID (such as `'STU-101'`), skipping the audit log entry on removal. | Medium | Fixed | Updated `deleteAdminRecord` to resolve records by either string ID or numeric index, re-render the enhanced directory, and record the deletion in the Admin Audit Logs. |
+| Admin Role Verification on Google Sign-In | `src/services/zeroTrustAuthService.ts` | 163 | Client-only admin flags cannot safely authorize privileged access on their own. | High | Fixed | Enforced server-verified Firebase Auth custom claims (`admin === true`) and `/admins/{uid}` Firestore checks via `/api/live/provision-admin` before unlocking the Executive Admin console. |
+| Directory Deletion & Audit Log Sync | `src/adminControl.ts` | 1803 | `deleteAdminRecord` expected a numeric array index even though table buttons passed a string record ID (such as `'STU-101'`), skipping the audit log entry on removal. | Medium | Fixed | Updated `deleteAdminRecord` to resolve records by either string ID or numeric index, re-render the enhanced directory, and record the deletion in the Admin Audit Logs. |
 
 ### Safeguards Verified
 | Area | File | How It's Protected |
@@ -47,20 +47,20 @@ Added `escapeHtml()` in `src/adminControl.ts` and wrapped all dynamic fields in 
 #### Summary
 | Field | Value |
 |---|---|
-| Issue Type | Client-Side Admin Role Unlock Without Owner Email Verification |
+| Issue Type | Client-Side Admin Role Unlock Without Server Verification |
 | Impact | High |
-| Affected File | `src/adminControl.ts:1770` |
-| Test Scenario | Calling `signInWithFirebaseRole('admin')` using a non-owner Google account (`student@example.com`) |
+| Affected File | `src/services/zeroTrustAuthService.ts:163` |
+| Test Scenario | Calling `signInWithFirebaseRole('admin')` using a non-admin account (`student@example.com`) |
 
 #### How It Was Fixed
-Added an explicit email verification guard in `window.signInWithFirebaseRole` ensuring that when `role === 'admin'`, `user.email.toLowerCase()` must match `ADMIN_OWNER_EMAIL` (`mnc.sahjavi@gmail.com`) before setting `ADMIN_CTRL.unlocked = true`.
+Enforced server-verified admin checks in `checkIsVerifiedAdmin(user)` requiring verified email, Firebase custom claim (`admin === true`) or `/admins/{uid}` document lookup (bootstrapped via `POST /api/live/provision-admin` only for authorized UIDs).
 
 #### Step-by-Step Trace
 | Step | What Happens in the Code | Outcome |
 |---|---|---|
-| 1 | Non-owner user completes Google Sign-In popup with `role = 'admin'` | `signInWithFirebaseRole('admin')` receives `result.user` |
-| 2 | Reaches email check `if (signedInEmail !== ADMIN_OWNER_EMAIL)` in `src/adminControl.ts` | Blocks admin unlock, shows warning toast, and returns early |
+| 1 | Non-admin user completes Google Sign-In popup with `role = 'admin'` | `signInWithFirebaseRole('admin')` invokes `checkIsVerifiedAdmin(user)` |
+| 2 | Server claim `admin === true` and `/admins/{uid}` doc are absent | Blocks admin unlock, shows warning toast, and returns early |
 | 3 | Final result | **Handled Safely** (Executive Admin Console remains locked) |
 
 #### Conclusion
-**Fix Verified** - Only the authorized Academy Owner account can unlock the Executive Admin console via Google Sign-In.
+**Fix Verified** - Only server-verified Administrators can unlock the Executive Admin console.

@@ -162,17 +162,18 @@ export const firebaseConfig: FirebaseOptions = buildStandardFirebaseOptions(
 export const firestoreDatabaseId: string = resolveFirestoreDatabaseId(provisionedFirebaseConfig);
 
 // STEP 2: Firebase App Check (reCAPTCHA v3)
-export const RECAPTCHA_SITE_KEY: string =
+const configuredRecaptchaKey = String(
   import.meta.env.VITE_RECAPTCHA_SITE_KEY ||
-  provisionedFirebaseConfig.recaptchaSiteKey ||
-  'YOUR_RECAPTCHA_V3_SITE_KEY';
+    provisionedFirebaseConfig.recaptchaSiteKey ||
+    ''
+).trim();
+export const RECAPTCHA_SITE_KEY: string =
+  configuredRecaptchaKey && configuredRecaptchaKey !== 'YOUR_RECAPTCHA_V3_SITE_KEY'
+    ? configuredRecaptchaKey
+    : '';
 
-// STEP 3: Hardcoded Zero-Trust Admin UID
-export const ADMIN_UID: string =
-  import.meta.env.VITE_ADMIN_UID || 'REPLACE_WITH_YOUR_FIREBASE_ADMIN_UID';
-
-// Bootstrapped verified academy owner email (must ALSO pass email_verified == true in Firestore Rules).
-export const ADMIN_OWNER_EMAIL = 'mnc.sahjavi@gmail.com';
+// STEP 3: Optional Admin UID override from build environment
+export const ADMIN_UID: string = String(import.meta.env.VITE_ADMIN_UID || '').trim();
 
 // Silence noisy internal WebChannel transport warnings in restricted/proxied iframe networks
 try {
@@ -328,7 +329,7 @@ export let appCheck: AppCheck | null = null;
 export const isAppCheckConfigured =
   Boolean(RECAPTCHA_SITE_KEY) &&
   RECAPTCHA_SITE_KEY !== 'YOUR_RECAPTCHA_V3_SITE_KEY' &&
-  RECAPTCHA_SITE_KEY.trim().length > 10;
+  RECAPTCHA_SITE_KEY.length > 10;
 
 if (typeof window !== 'undefined' && isAppCheckConfigured) {
   try {

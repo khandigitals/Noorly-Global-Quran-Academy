@@ -367,7 +367,7 @@ export class LiveClassroomEngine {
   }
 
   /**
-   * Requests a single-use LiveKit JWT from POST /api/live/issue-token and joins the room.
+   * Requests a single-use LiveKit JWT from POST /api/live/token and joins the room.
    * Gracefully falls back in static preview (404 / non-JSON response) with an explicit non-crashing notice.
    */
   public async connectToRoom(params?: {
@@ -397,17 +397,18 @@ export class LiveClassroomEngine {
 
     const idToken = await this.getFirebaseIdToken();
     try {
-      const res = await fetch('/api/live/issue-token', {
+      const res = await fetch('/api/live/token', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
         },
         body: JSON.stringify({
+          roomId: targetRoomName,
+          roomName: targetRoomName,
           teacherId: params?.teacherId || 'teacher',
           studentId: params?.studentId || 'student',
           sessionId: params?.sessionId || 'live',
-          roomName: targetRoomName,
         }),
       });
 
@@ -442,7 +443,7 @@ export class LiveClassroomEngine {
       }
 
       if (!data?.token || !data?.livekitUrl) {
-        throw new Error('Invalid token response from /api/live/issue-token.');
+        throw new Error('Invalid token response from /api/live/token.');
       }
 
       const room = this.createConfiguredRoom();
@@ -467,7 +468,7 @@ export class LiveClassroomEngine {
 
       // Mark single-use jti as consumed immediately after connection succeeds
       if (idToken && data.jti) {
-        fetch('/api/live/issue-token', {
+        fetch('/api/live/token', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -476,6 +477,7 @@ export class LiveClassroomEngine {
           body: JSON.stringify({
             action: 'consume',
             jti: String(data.jti),
+            roomId: String(data.roomId || data.roomName || targetRoomName),
             roomName: String(data.roomName || targetRoomName),
           }),
         }).catch(() => {});

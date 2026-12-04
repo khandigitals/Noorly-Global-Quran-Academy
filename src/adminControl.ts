@@ -8,6 +8,12 @@ import {
   signOutZeroTrustUser,
   writeSecurityAuditLog,
 } from './services/zeroTrustAuthService';
+import {
+  persistDiarySelfReflectToFirestore,
+  persistStudentCheckInToFirestore,
+  persistTeacherLeaveRequestToFirestore,
+  persistVoiceHomeworkToFirestore,
+} from './services/portalPersistenceService';
 import { dispatchOpenZeroTrustModal } from './components/ZeroTrustAuthModal';
 import {
   computeAdminHeaderAlertIndicator,
@@ -83,7 +89,6 @@ export interface FamilyInvoice {
 
 const ADMIN_EXT_STORAGE_KEY = 'noorly_global_admin_control_v1';
 const FEE_DISCOUNT_STORAGE_KEY = 'noorly_fee_discount_config_v1';
-const ADMIN_OWNER_EMAIL = 'mnc.sahjavi@gmail.com';
 
 const DEFAULT_FEE_PRICING: FeePricingConfig = {
   discountPercent: 0,
@@ -364,8 +369,28 @@ declare global {
     openLogAdminAuditModal: () => void;
     submitManualAdminAuditEntry: (e: Event) => void;
     exportAdminAuditLogsCSV: () => void;
-    // Daily Attendance Check-In function
+    // Daily Attendance Check-In & Firestore Portal Persistence Bridges
     handleStudentDailyAttendanceCheckIn: (studentIdOrName?: string) => void;
+    syncStudentSelfReflectToFirestore?: (params: {
+      studentName: string;
+      portion: string;
+      completed: boolean;
+      note?: string;
+      entryKey?: string;
+    }) => Promise<boolean>;
+    submitVoiceHomeworkToFirestore?: (params: {
+      teacherId?: string;
+      studentName: string;
+      course: string;
+      portion: string;
+      duration: string;
+    }) => Promise<boolean>;
+    submitTeacherLeaveRequestToFirestore?: (params: {
+      teacherName?: string;
+      leaveDate: string;
+      leaveType: string;
+      notes: string;
+    }) => Promise<boolean>;
   }
 }
 
@@ -664,14 +689,39 @@ function updateAdminKpiCards() {
   const leaves = Array.isArray(window.TEACHER_LEAVES) ? window.TEACHER_LEAVES : [];
   const pendingLeaves = leaves.filter((l) => l.status.toLowerCase().includes('pending')).length;
 
+  const totalStudentsCount = 4848 + studentRows;
+  const totalTutorsCount = 322 + teacherRows;
+  const invoiceSumUSD = (ADMIN_CTRL.invoices || []).reduce(
+    (sum, inv) => sum + (Number(inv.amountUSD) || 0),
+    0
+  );
+  const grossTuitionUSD = 142500 + invoiceSumUSD;
+  const salariesUSD = Math.round(teacherRows * 450 + 73300);
+  const opsExpenseUSD = 13750;
+  const netBalanceUSD = grossTuitionUSD - salariesUSD - opsExpenseUSD;
+
+  const heroStuEl = document.getElementById('hero-metric-students');
+  const heroTchEl = document.getElementById('hero-metric-tutors');
   const stuEl = document.getElementById('admin-kpi-students');
   const tchEl = document.getElementById('admin-kpi-teachers');
   const trlEl = document.getElementById('admin-kpi-trials');
+  const revEl = document.getElementById('admin-kpi-revenue');
   const leavesSubEl = document.getElementById('admin-kpi-leaves-sub');
+  const summaryTuitionEl = document.getElementById('admin-summary-tuition');
+  const summarySalariesEl = document.getElementById('admin-summary-salaries');
+  const summaryOpsEl = document.getElementById('admin-summary-ops');
+  const summaryBalanceEl = document.getElementById('admin-summary-balance');
 
-  if (stuEl) stuEl.textContent = (4848 + studentRows).toLocaleString();
-  if (tchEl) tchEl.textContent = (322 + teacherRows).toLocaleString();
+  if (heroStuEl) heroStuEl.textContent = `${totalStudentsCount.toLocaleString()}+`;
+  if (heroTchEl) heroTchEl.textContent = `${totalTutorsCount.toLocaleString()}+`;
+  if (stuEl) stuEl.textContent = totalStudentsCount.toLocaleString();
+  if (tchEl) tchEl.textContent = totalTutorsCount.toLocaleString();
   if (trlEl) trlEl.textContent = String(pendingTrials);
+  if (revEl) revEl.textContent = `$${grossTuitionUSD.toLocaleString()}`;
+  if (summaryTuitionEl) summaryTuitionEl.textContent = `$${grossTuitionUSD.toLocaleString()}`;
+  if (summarySalariesEl) summarySalariesEl.textContent = `-$${salariesUSD.toLocaleString()}`;
+  if (summaryOpsEl) summaryOpsEl.textContent = `-$${opsExpenseUSD.toLocaleString()}`;
+  if (summaryBalanceEl) summaryBalanceEl.textContent = `$${netBalanceUSD.toLocaleString()}`;
   if (leavesSubEl) {
     leavesSubEl.textContent =
       pendingLeaves > 0
@@ -1025,10 +1075,12 @@ function populateAdminSettingsInputs() {
   const annInput = document.getElementById('admin-announcement-input') as HTMLInputElement | null;
   const phoneInput = document.getElementById('admin-whatsapp-hotline') as HTMLInputElement | null;
   const bannerText = document.getElementById('global-announcement-text');
+  const sidebarBanner = document.getElementById('global-announcement-banner');
 
   if (annInput) annInput.value = ADMIN_CTRL.announcement;
   if (phoneInput) phoneInput.value = ADMIN_CTRL.whatsappHotline;
   if (bannerText) bannerText.textContent = ADMIN_CTRL.announcement;
+  if (sidebarBanner) sidebarBanner.textContent = ADMIN_CTRL.announcement;
 }
 
 function renderDynamicCourseMovingSlider() {
@@ -1352,7 +1404,7 @@ function recordAdminAuditLog(params: {
   details: string;
   status?: 'Verified' | 'Completed' | 'Reviewed';
 }) {
-  const actorEmail = auth.currentUser?.email || ADMIN_OWNER_EMAIL;
+  const actorEmail = auth.currentUser?.email || 'admin@noorly.academy';
   const actor = `${actorEmail} (Executive Admin)`;
   ADMIN_CTRL.auditLogs = appendAdminAuditLog(ADMIN_CTRL.auditLogs, {
     ...params,
@@ -1618,6 +1670,7 @@ export function initExecutiveAdminControl() {
     ADMIN_CTRL.feePricing.discountPercent = cleanPct;
     saveAdminControlState();
     broadcastFeeAndDiscountChangesEverywhere();
+    void publishPublicAcademyConfigToFirestore();
     recordAdminAuditLog({
       category: 'fee_update',
       actionTitle: cleanPct > 0 ? `Global Promo Discount Set (${cleanPct}% OFF)` : 'Global Promo Discount Cleared',
@@ -1660,6 +1713,7 @@ export function initExecutiveAdminControl() {
 
     saveAdminControlState();
     broadcastFeeAndDiscountChangesEverywhere();
+    void publishPublicAcademyConfigToFirestore();
     recordAdminAuditLog({
       category: 'fee_update',
       actionTitle: 'Monthly Plan & Course Tuition Rates Updated',
@@ -1673,6 +1727,7 @@ export function initExecutiveAdminControl() {
     ADMIN_CTRL.feePricing = JSON.parse(JSON.stringify(DEFAULT_FEE_PRICING));
     saveAdminControlState();
     broadcastFeeAndDiscountChangesEverywhere();
+    void publishPublicAcademyConfigToFirestore();
     recordAdminAuditLog({
       category: 'fee_update',
       actionTitle: 'Fee Schedule & Discounts Reset to Default',
@@ -2104,6 +2159,7 @@ export function initExecutiveAdminControl() {
 
     saveAdminControlState();
     populateAdminSettingsInputs();
+    void publishPublicAcademyConfigToFirestore();
     recordAdminAuditLog({
       category: 'settings_shift',
       actionTitle: 'Global Academy Settings Updated',
@@ -2272,7 +2328,20 @@ export function initExecutiveAdminControl() {
       `${stuName} checked in as Present for today (${result.checkInTime})! Status updated in Admin Student Records.`,
       'teal'
     );
+
+    void persistStudentCheckInToFirestore({
+      studentName: stuName,
+      course: stuCourse,
+      checkInDate: result.checkInDate,
+      checkInTime: result.checkInTime,
+      status: 'Present',
+    });
   };
+
+  window.syncStudentSelfReflectToFirestore = (params) => persistDiarySelfReflectToFirestore(params);
+  window.submitVoiceHomeworkToFirestore = (params) => persistVoiceHomeworkToFirestore(params);
+  window.submitTeacherLeaveRequestToFirestore = (params) =>
+    persistTeacherLeaveRequestToFirestore(params);
 
   window.recordQrAttendanceAuditLog = (receipt) => {
     if (!receipt) return;
@@ -2308,17 +2377,74 @@ export function initExecutiveAdminControl() {
     });
   };
 
+  async function publishPublicAcademyConfigToFirestore() {
+    if (!auth.currentUser || !isServerVerifiedAdminSession()) return;
+    try {
+      const publicRef = doc(db, 'academy_public', 'config');
+      await setDoc(publicRef, {
+        announcement: (
+          ADMIN_CTRL.announcement ||
+          'Admissions Open Worldwide (UK, USA, Canada, Europe, Gulf & Pakistan) — 3-Day Free Trial!'
+        ).slice(0, 500),
+        whatsappHotline: (ADMIN_CTRL.whatsappHotline || '+923000000000').slice(0, 40),
+        feePricingJson: JSON.stringify(ADMIN_CTRL.feePricing).slice(0, 10000),
+        updatedAt: serverTimestamp(),
+      });
+    } catch {
+      // Non-fatal if offline or unprivileged
+    }
+  }
+
+  async function loadPublicAcademyConfigFromFirestore() {
+    try {
+      const snap = await getDoc(doc(db, 'academy_public', 'config'));
+      if (!snap.exists()) return;
+      const data = snap.data();
+      if (typeof data?.announcement === 'string' && data.announcement.trim()) {
+        ADMIN_CTRL.announcement = data.announcement.trim();
+      }
+      if (typeof data?.whatsappHotline === 'string' && data.whatsappHotline.trim()) {
+        ADMIN_CTRL.whatsappHotline = data.whatsappHotline.trim();
+      }
+      if (typeof data?.feePricingJson === 'string') {
+        try {
+          const parsedFees = JSON.parse(data.feePricingJson);
+          if (parsedFees && typeof parsedFees === 'object') {
+            ADMIN_CTRL.feePricing = {
+              discountPercent: Math.max(0, Math.min(90, Number(parsedFees.discountPercent) || 0)),
+              planBaseUSD: {
+                ...DEFAULT_FEE_PRICING.planBaseUSD,
+                ...(parsedFees.planBaseUSD || {}),
+              },
+              courseFeeUSD: {
+                ...DEFAULT_FEE_PRICING.courseFeeUSD,
+                ...(parsedFees.courseFeeUSD || {}),
+              },
+            };
+          }
+        } catch {
+          // Ignore malformed public fee JSON
+        }
+      }
+      saveAdminControlState();
+      populateAdminSettingsInputs();
+      broadcastFeeAndDiscountChangesEverywhere();
+    } catch {
+      // Ignore if offline or document not yet published
+    }
+  }
+
   window.syncAcademyStateToFirestore = async (silent = false) => {
     const syncText = document.getElementById('cloud-sync-text');
     const badge = document.getElementById('admin-cloud-badge');
     try {
       if (syncText) syncText.textContent = 'Syncing Cloud...';
-      if (!auth.currentUser) {
+      if (!auth.currentUser || !isServerVerifiedAdminSession()) {
         saveAdminControlState();
         window.saveAcademyStateToStorage();
         if (syncText) syncText.textContent = 'Local + Cloud Ready';
         if (!silent) {
-          window.showToast('Saved locally. Sign in with Google Admin to push directly to Cloud Firestore.', 'teal');
+          window.showToast('Saved locally. Sign in as a verified Administrator to sync to Cloud Firestore.', 'teal');
         }
         return;
       }
@@ -2355,6 +2481,8 @@ export function initExecutiveAdminControl() {
         });
       }
 
+      await publishPublicAcademyConfigToFirestore();
+
       if (syncText) syncText.textContent = 'Cloud Synced';
       if (badge) badge.textContent = 'Firestore Synced';
       if (!silent) {
@@ -2366,14 +2494,15 @@ export function initExecutiveAdminControl() {
         handleFirestoreError(error, OperationType.WRITE, 'academy_state/global');
       } catch {
         if (!silent) {
-          window.showToast('Saved locally. Sign in with authorized Admin Google account for cloud write.', 'amber');
+          window.showToast('Saved locally. Sign in with authorized Admin account for cloud write.', 'amber');
         }
       }
     }
   };
 
-  // Check Firestore connection & sync cloud academy state when a verified active user signs in
+  // Load public configuration for all visitors & sync full admin state only for verified admins
   testConnection();
+  void loadPublicAcademyConfigFromFirestore();
   onAuthStateChanged(auth, async (user) => {
     const syncText = document.getElementById('cloud-sync-text');
     if (user && user.emailVerified) {
@@ -2391,12 +2520,17 @@ export function initExecutiveAdminControl() {
         // Ignore if user doc not created yet
       }
 
-      if (user.email?.toLowerCase() === ADMIN_OWNER_EMAIL || resolvedRole === 'admin') {
+      const isAdminUser = isServerVerifiedAdminSession() || resolvedRole === 'admin';
+      if (isAdminUser) {
         resolvedRole = 'admin';
       }
 
       applyAdminLockUI();
       updateFirebaseAuthBannerUI(user, resolvedRole);
+
+      if (!isAdminUser) {
+        return;
+      }
 
       try {
         const snap = await getDoc(doc(db, 'academy_state', 'global'));
@@ -2427,7 +2561,7 @@ export function initExecutiveAdminControl() {
           }
         }
       } catch {
-        // Ignore initial read if document doesn't exist yet or user is pending/unverified
+        // Ignore initial read if document doesn't exist yet or user lacks admin claims
       }
     } else {
       if (syncText) syncText.textContent = 'Cloud Ready';

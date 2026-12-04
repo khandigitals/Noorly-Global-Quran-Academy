@@ -4,7 +4,6 @@ import {
   db,
   googleProvider,
   ADMIN_UID,
-  ADMIN_OWNER_EMAIL,
   doc,
   getDoc,
   updateDoc,
@@ -158,27 +157,60 @@ export function getPasswordResetCooldownRemaining(): number {
 }
 
 /**
- * Server-verified Admin identity check (NEVER reads localStorage or URL params).
- * Checks verified email + strict ADMIN_UID / owner email / Firestore `/admins/{uid}` document.
+ * Server-verified Admin identity check (NEVER trusts client-only env flags alone).
+ * Checks verified email + Firebase custom claim (`admin === true`) or `/admins/{uid}` document.
+ * If `ADMIN_UID` matches a verified user who hasn't been provisioned yet, calls
+ * `POST /api/live/provision-admin` and refreshes the ID token before re-verifying.
  */
 async function checkIsVerifiedAdmin(user: User): Promise<boolean> {
   if (!user.emailVerified) return false;
+
+  const hasAdminClaimOrDoc = async (forceRefresh = false): Promise<boolean> => {
+    try {
+      const tokenResult = await user.getIdTokenResult(forceRefresh);
+      if (tokenResult.claims?.admin === true) {
+        return true;
+      }
+    } catch {
+      // Fall back to /admins/{uid} lookup
+    }
+    try {
+      const adminSnap = await getDoc(doc(db, 'admins', user.uid));
+      return adminSnap.exists();
+    } catch {
+      return false;
+    }
+  };
+
+  if (await hasAdminClaimOrDoc(false)) {
+    return true;
+  }
+
   if (
     ADMIN_UID &&
     ADMIN_UID !== 'REPLACE_WITH_YOUR_FIREBASE_ADMIN_UID' &&
     user.uid === ADMIN_UID
   ) {
-    return true;
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/live/provision-admin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
+        await user.getIdToken(true);
+        return await hasAdminClaimOrDoc(true);
+      }
+    } catch {
+      // Server provisioning endpoint unavailable
+    }
   }
-  if (user.email && user.email.toLowerCase() === ADMIN_OWNER_EMAIL.toLowerCase()) {
-    return true;
-  }
-  try {
-    const adminSnap = await getDoc(doc(db, 'admins', user.uid));
-    return adminSnap.exists();
-  } catch {
-    return false;
-  }
+
+  return false;
 }
 
 function generateAuditLogId(): string {

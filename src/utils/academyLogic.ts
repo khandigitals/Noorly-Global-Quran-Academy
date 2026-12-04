@@ -2317,7 +2317,7 @@ export const DEFAULT_ADMIN_AUDIT_LOGS: AdminAuditLogEntry[] = [
     category: 'student_registration',
     categoryLabel: 'Student Registration',
     actionTitle: 'Student Enrolled from Trial Lead',
-    actor: 'mnc.sahjavi@gmail.com (Executive Admin)',
+    actor: 'Executive Admin',
     targetEntity: 'STU-412 · Amina & Yusuf Rahman',
     details: 'Approved Trial Lead TRL-901 and registered in 16-Line Tajweed-ul-Quran ($55/mo · UK GMT).',
     status: 'Verified',

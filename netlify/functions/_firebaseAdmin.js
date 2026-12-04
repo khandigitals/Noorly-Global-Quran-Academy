@@ -40,22 +40,41 @@ export function resolveAdminDatabaseId(serviceAccountProjectId) {
 }
 
 /**
- * Singleton Firebase Admin initializer safe for warm Netlify/Lambda invocations.
+ * Singleton Firebase Admin initializer safe for warm Netlify/Lambda invocations and local Express dev.
+ * Uses FIREBASE_SERVICE_ACCOUNT_JSON when present, or falls back to projectId-scoped init when
+ * `allowDefaultCredentials` is enabled (local dev/preview).
  */
-export function getFirebaseAdminContext() {
+export function getFirebaseAdminContext(options = {}) {
   if (cachedContext) {
     return cachedContext;
   }
 
-  const serviceAccount = parseServiceAccountFromEnv();
-  const projectId = serviceAccount.project_id || process.env.FIREBASE_PROJECT_ID || DEFAULT_PROJECT_ID;
-  const app =
-    getApps().length > 0
-      ? getApp()
-      : initializeApp({
-          credential: cert(serviceAccount),
-          projectId,
-        });
+  const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  const hasServiceAccountJson = typeof rawJson === 'string' && rawJson.trim().length > 0;
+
+  let app;
+  let projectId = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || DEFAULT_PROJECT_ID;
+
+  if (hasServiceAccountJson) {
+    const serviceAccount = parseServiceAccountFromEnv(rawJson);
+    projectId = serviceAccount.project_id || projectId;
+    app =
+      getApps().length > 0
+        ? getApp()
+        : initializeApp({
+            credential: cert(serviceAccount),
+            projectId,
+          });
+  } else if (options.allowDefaultCredentials) {
+    app =
+      getApps().length > 0
+        ? getApp()
+        : initializeApp({
+            projectId,
+          });
+  } else {
+    throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON environment variable is missing.');
+  }
 
   const databaseId = resolveAdminDatabaseId(projectId);
   const db =

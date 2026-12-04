@@ -56,6 +56,13 @@
           "type": "number",
           "description": "Admin-managed tuition discount percentage (0-90)."
         },
+        "assignedTeacherId": {
+          "type": "string",
+          "description": "Optional UID of the assigned teacher for student roster access.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -204,6 +211,37 @@
       },
       "required": ["ownerId", "payloadJson", "createdAt", "updatedAt"]
     },
+    "AcademyPublicConfig": {
+      "title": "AcademyPublicConfig",
+      "description": "Public read-only academy banner announcement, support hotline, and tuition pricing config writable exclusively by Admin.",
+      "type": "object",
+      "properties": {
+        "announcement": {
+          "type": "string",
+          "description": "Global academy announcement banner text.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "whatsappHotline": {
+          "type": "string",
+          "description": "Official support hotline number.",
+          "minLength": 5,
+          "maxLength": 40
+        },
+        "feePricingJson": {
+          "type": "string",
+          "description": "Serialized public course pricing and promotional discount config.",
+          "minLength": 2,
+          "maxLength": 10000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["announcement", "whatsappHotline", "feePricingJson", "updatedAt"]
+    },
     "TrialLead": {
       "title": "TrialLead",
       "description": "3-day free trial class booking submitted by an active verified user.",
@@ -254,10 +292,16 @@
     },
     "LiveRoom": {
       "title": "LiveRoom",
-      "description": "Isolated WebRTC P2P classroom signaling room for a specific Teacher-Student pair.",
+      "description": "Isolated LiveKit SFU classroom metadata room for a specific Teacher-Student pair.",
       "type": "object",
       "properties": {
         "roomId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "livekitRoomName": {
           "type": "string",
           "minLength": 3,
           "maxLength": 128,
@@ -275,12 +319,6 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
-        "callerUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
         "teacherName": {
           "type": "string",
           "minLength": 1,
@@ -290,6 +328,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 120
+        },
+        "recordingEnabled": {
+          "type": "boolean"
         },
         "status": {
           "type": "string",
@@ -307,16 +348,6 @@
         "studentPurdahMode": {
           "type": "boolean"
         },
-        "offerSdp": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 30000
-        },
-        "answerSdp": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 30000
-        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -328,58 +359,20 @@
       },
       "required": [
         "roomId",
+        "livekitRoomName",
         "teacherId",
         "studentId",
-        "callerUid",
         "teacherName",
         "studentName",
+        "recordingEnabled",
         "status",
         "teacherCameraOn",
         "teacherPurdahMode",
         "studentCameraOn",
         "studentPurdahMode",
-        "offerSdp",
-        "answerSdp",
         "createdAt",
         "updatedAt"
       ]
-    },
-    "IceCandidate": {
-      "title": "IceCandidate",
-      "description": "WebRTC ICE candidate exchanged inside a LiveRoom subcollection.",
-      "type": "object",
-      "properties": {
-        "roomId": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "senderUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "candidate": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 4000
-        },
-        "sdpMid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 32
-        },
-        "sdpMLineIndex": {
-          "type": "number"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": ["roomId", "senderUid", "candidate", "sdpMid", "sdpMLineIndex", "createdAt"]
     },
     "LiveBoardState": {
       "title": "LiveBoardState",
@@ -696,6 +689,80 @@
         "completedAtIso",
         "createdAt"
       ]
+    },
+    "VoiceHomework": {
+      "title": "VoiceHomework",
+      "description": "Student voice recitation homework submission and assigned teacher Tajweed review.",
+      "type": "object",
+      "properties": {
+        "hwId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "course": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "portion": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "duration": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "status": { "type": "string", "enum": ["submitted", "reviewed"] },
+        "feedback": { "type": "string", "maxLength": 500 },
+        "tajweedRating": { "type": "number" },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hwId", "studentId", "teacherId", "studentName", "course", "portion", "duration", "status", "createdAt", "updatedAt"]
+    },
+    "LeaveRequest": {
+      "title": "LeaveRequest",
+      "description": "Teacher leave or substitute coverage request approved or declined by Admin.",
+      "type": "object",
+      "properties": {
+        "leaveId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "leaveDate": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "leaveType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["pending", "approved", "declined"] },
+        "substituteTeacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "substituteTeacherName": { "type": "string", "maxLength": 120 },
+        "adminNotes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["leaveId", "teacherId", "teacherName", "leaveDate", "leaveType", "notes", "status", "createdAt", "updatedAt"]
+    },
+    "AttendanceCheckIn": {
+      "title": "AttendanceCheckIn",
+      "description": "Student daily class attendance check-in record.",
+      "type": "object",
+      "properties": {
+        "checkInId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "course": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "checkInDate": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "checkInTime": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Present", "Late"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["checkInId", "studentId", "studentName", "course", "checkInDate", "checkInTime", "status", "createdAt", "updatedAt"]
+    },
+    "DiaryReflection": {
+      "title": "DiaryReflection",
+      "description": "Student daily Sabaq, Sabqi, and Manzil self-reflection completion record.",
+      "type": "object",
+      "properties": {
+        "reflectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "portion": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "completed": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reflectId", "studentId", "studentName", "portion", "completed", "note", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -717,7 +784,11 @@
     },
     "/academy_state/{docId}": {
       "schema": "AcademyState",
-      "description": "Master global academy configuration and directory snapshot."
+      "description": "Admin-only master global academy configuration and directory snapshot."
+    },
+    "/academy_public/{docId}": {
+      "schema": "AcademyPublicConfig",
+      "description": "Public read-only announcement and tuition pricing configuration writable only by Admin."
     },
     "/trial_leads/{leadId}": {
       "schema": "TrialLead",
@@ -725,11 +796,7 @@
     },
     "/liveRooms/{roomId}": {
       "schema": "LiveRoom",
-      "description": "Isolated WebRTC P2P classroom signaling rooms accessible only to assigned teacher, assigned student, or Admin."
-    },
-    "/liveRooms/{roomId}/iceCandidates/{candidateId}": {
-      "schema": "IceCandidate",
-      "description": "WebRTC ICE candidates for an isolated classroom room."
+      "description": "Isolated LiveKit SFU classroom metadata rooms accessible only to assigned teacher, assigned student, or Admin."
     },
     "/liveRooms/{roomId}/boardState/{stateId}": {
       "schema": "LiveBoardState",
@@ -742,6 +809,22 @@
     "/classSessions/{sessionId}": {
       "schema": "ClassSession",
       "description": "Completed live class session history records for Student and Teacher portals."
+    },
+    "/voiceHomework/{hwId}": {
+      "schema": "VoiceHomework",
+      "description": "Student voice recitation homework submissions reviewed by assigned teacher or Admin."
+    },
+    "/leaveRequests/{leaveId}": {
+      "schema": "LeaveRequest",
+      "description": "Teacher leave requests reviewed and approved or declined by Admin."
+    },
+    "/attendanceCheckIns/{checkInId}": {
+      "schema": "AttendanceCheckIn",
+      "description": "Student daily class attendance check-ins readable by student, teachers, and Admin."
+    },
+    "/diaryReflections/{reflectId}": {
+      "schema": "DiaryReflection",
+      "description": "Student daily diary self-reflection task completions readable by student, teachers, and Admin."
     }
   }
 }

@@ -130,7 +130,7 @@ export const VERIFIED_ACADEMY_ACCOUNTS: VerifiedAccountRecord[] = [
   {
     uid: 'usr_adm_owner',
     role: 'ADMIN',
-    email: 'mnc.sahjavi@gmail.com',
+    email: 'chancellor@noorly.academy',
     username: 'chancellor',
     passwordOrPin: 'Admin@786',
     displayName: 'Noorly Academy Director',

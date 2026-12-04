@@ -1,5 +1,6 @@
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db, OperationType, handleFirestoreError } from '../firebase';
+import { getZeroTrustAuthState } from './zeroTrustAuthService';
 import {
   StudentSubscriptionRecord,
   DynamicClassSessionToken,
@@ -1080,21 +1081,25 @@ export function importFeeSystemJsonBackup(rawJson: string): { ok: boolean; messa
 }
 
 export async function syncFeeSystemToFirestore(): Promise<boolean> {
-  if (!auth.currentUser) return false;
+  if (!auth.currentUser || !getZeroTrustAuthState().isVerifiedAdmin) return false;
   const path = `${FIRESTORE_COLLECTION}/${FIRESTORE_DOC_ID}`;
   try {
     const payloadJson = exportFeeSystemJsonBackup();
-    const nowIso = new Date().toISOString();
-    await setDoc(
-      doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC_ID),
-      {
+    const ref = doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC_ID);
+    const existingSnap = await getDoc(ref);
+    if (!existingSnap.exists()) {
+      await setDoc(ref, {
         ownerId: auth.currentUser.uid,
         payloadJson,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      },
-      { merge: true }
-    );
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, {
+        payloadJson,
+        updatedAt: serverTimestamp(),
+      });
+    }
     return true;
   } catch (err) {
     try {
@@ -1107,7 +1112,7 @@ export async function syncFeeSystemToFirestore(): Promise<boolean> {
 }
 
 export async function pullFeeSystemFromFirestore(): Promise<boolean> {
-  if (!auth.currentUser) return false;
+  if (!auth.currentUser || !getZeroTrustAuthState().isVerifiedAdmin) return false;
   const path = `${FIRESTORE_COLLECTION}/${FIRESTORE_DOC_ID}`;
   try {
     const snap = await getDoc(doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC_ID));

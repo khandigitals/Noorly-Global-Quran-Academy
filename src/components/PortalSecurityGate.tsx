@@ -578,6 +578,7 @@ export const PortalSecurityGate: React.FC = () => {
 
   // KILL-SWITCH REVOKED SCREEN (SUSPENDED OR REJECTED)
   if (snap.gate === 'revoked_suspended' || snap.gate === 'revoked_rejected') {
+    document.getElementById('portal-unauthenticated-guard')?.classList.add('hidden');
     return (
       <div
         data-testid="portal-gate-revoked"
@@ -609,7 +610,13 @@ export const PortalSecurityGate: React.FC = () => {
     );
   }
 
-  // UNAUTHENTICATED GUEST GATE
+  // When #portal-unauthenticated-guard is present in index.html, let it serve as the unified guest gate
+  if (typeof document !== 'undefined' && document.getElementById('portal-unauthenticated-guard')) {
+    document.getElementById('portal-unauthenticated-guard')?.classList.remove('hidden');
+    return null;
+  }
+
+  // Fallback UNAUTHENTICATED GUEST GATE
   return (
     <div
       data-testid="portal-gate-unauthenticated"

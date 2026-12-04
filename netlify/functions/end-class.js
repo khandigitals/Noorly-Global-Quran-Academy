@@ -7,7 +7,7 @@ import {
   normalizeLiveKitHttpUrl,
 } from './_liveAuth.js';
 
-export async function handler(event) {
+export async function handler(event, options = {}) {
   if (event.httpMethod === 'OPTIONS') {
     return jsonResponse(204, { ok: true });
   }
@@ -36,17 +36,19 @@ export async function handler(event) {
   const apiKey = String(process.env.LIVEKIT_API_KEY || '').trim();
   const apiSecret = String(process.env.LIVEKIT_API_SECRET || '').trim();
   if (!livekitUrl || !apiKey || !apiSecret) {
-    return jsonResponse(500, {
-      error: 'LiveKit server credentials (LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET) are not configured.',
+    return jsonResponse(503, {
+      error:
+        'LiveKit server credentials (LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET) are not configured on this server.',
+      code: 'LIVEKIT_NOT_CONFIGURED',
     });
   }
 
   try {
-    const { auth, db, FieldValue } = getFirebaseAdminContext();
+    const { auth, db, FieldValue } = getFirebaseAdminContext(options);
 
     let decodedToken;
     try {
-      decodedToken = await auth.verifyIdToken(bearerToken, true);
+      decodedToken = await auth.verifyIdToken(bearerToken);
     } catch {
       return jsonResponse(401, { error: 'Invalid or expired Firebase Auth ID token.' });
     }
