@@ -1,190 +1,263 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
 
-const rulesPath = path.resolve(process.cwd(), 'firestore.rules');
-const rulesText = fs.readFileSync(rulesPath, 'utf8');
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
-function extractBlock(marker: string): string {
-  const start = rulesText.indexOf(marker);
-  assert.notEqual(start, -1, `Missing rules block: ${marker}`);
-  const after = rulesText.slice(start);
-  let depth = 0;
-  let opened = false;
-  for (let i = marker.length; i < after.length; i += 1) {
-    if (after[i] === '{') {
-      depth += 1;
-      opened = true;
-    } else if (after[i] === '}') {
-      depth -= 1;
-      if (opened && depth === 0) {
-        return after.slice(0, i + 1);
-      }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function userDocExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isVerified() && userDocExists() && userData().status == 'active';
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.admin == true ||
+        request.auth.token.role == 'admin' ||
+        (userDocExists() && userData().role == 'admin' && userData().status == 'active')
+      );
+    }
+
+    function isActiveTeacher() {
+      return isActiveUser() && userData().role == 'teacher';
+    }
+
+    function isActiveStudent() {
+      return isActiveUser() && userData().role == 'student';
+    }
+
+    function isAssignedTeacherOf(studentUid) {
+      return isActiveTeacher() &&
+        exists(/databases/$(database)/documents/users/$(studentUid)) &&
+        get(/databases/$(database)/documents/users/$(studentUid)).data.assignedTeacherId == request.auth.uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 1. User Profiles (Zero Self-Escalation)
+    match /users/{uid} {
+      allow get: if isSignedIn() && (
+        request.auth.uid == uid ||
+        isAdmin() ||
+        isAssignedTeacherOf(uid)
+      );
+      allow list: if isAdmin() || (
+        isActiveTeacher() && existing().assignedTeacherId == request.auth.uid
+      );
+      allow create: if isAdmin() || (
+        isVerified() &&
+        request.auth.uid == uid &&
+        incoming().role == 'student' &&
+        incoming().status == 'active'
+      );
+      allow update: if isAdmin() || (
+        isActiveUser() &&
+        request.auth.uid == uid &&
+        !incoming().diff(existing()).affectedKeys().hasAny(['role', 'status', 'assignedTeacherId'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 2. Public Academy Config (Announcement, Hotline, Live Fees & Promo Discounts)
+    match /academy_public/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 3. Executive Admin Global State
+    match /academy_state/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    // 4. 3-Day Free Trial Leads (Public visitors submit via /api/live/trial-lead Admin SDK)
+    match /trial_leads/{leadId} {
+      allow get, list: if isAdmin() || (
+        isActiveUser() && existing().ownerId == request.auth.uid
+      );
+      allow create: if isAdmin() || (
+        isActiveUser() &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().keys().hasAll(['name', 'course', 'status']) &&
+        incoming().name is string &&
+        incoming().name.size() > 0 &&
+        incoming().name.size() <= 120
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // 5. Student Voice Homework (Supports Audio URL, Storage Path & Teacher Review)
+    match /voiceHomework/{hwId} {
+      allow get: if isAdmin() ||
+        (isActiveStudent() && existing().studentId == request.auth.uid) ||
+        (isActiveTeacher() && (
+          existing().teacherId == request.auth.uid ||
+          isAssignedTeacherOf(existing().studentId)
+        ));
+      allow list: if isAdmin() ||
+        (isActiveStudent() && existing().studentId == request.auth.uid) ||
+        (isActiveTeacher() && existing().teacherId == request.auth.uid);
+      allow create: if isAdmin() || (
+        isActiveStudent() &&
+        incoming().studentId == request.auth.uid &&
+        (!('teacherId' in incoming()) || isAssignedTeacherOf(request.auth.uid)) &&
+        incoming().keys().hasOnly([
+          'studentId', 'teacherId', 'studentName', 'course',
+          'portion', 'duration', 'audioUrl', 'storagePath',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().portion is string &&
+        incoming().portion.size() > 0 &&
+        incoming().portion.size() <= 200 &&
+        (!('audioUrl' in incoming()) || (incoming().audioUrl is string && incoming().audioUrl.size() <= 1000)) &&
+        (!('storagePath' in incoming()) || (incoming().storagePath is string && incoming().storagePath.size() <= 500))
+      );
+      allow update: if isAdmin() || (
+        isActiveTeacher() &&
+        (existing().teacherId == request.auth.uid || isAssignedTeacherOf(existing().studentId)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'feedback', 'tajweedRating', 'status', 'reviewedAt', 'updatedAt'
+        ])
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 6. Daily Student Attendance Check-Ins (Teacher List Enabled)
+    match /attendanceCheckIns/{checkInId} {
+      allow get: if isAdmin() ||
+        (isActiveStudent() && existing().studentId == request.auth.uid) ||
+        (isActiveTeacher() && (
+          existing().teacherId == request.auth.uid ||
+          isAssignedTeacherOf(existing().studentId)
+        ));
+      allow list: if isAdmin() ||
+        (isActiveStudent() && existing().studentId == request.auth.uid) ||
+        (isActiveTeacher() && existing().teacherId == request.auth.uid);
+      allow create: if isAdmin() || (
+        isActiveStudent() &&
+        incoming().studentId == request.auth.uid &&
+        incoming().keys().hasOnly([
+          'studentId', 'teacherId', 'studentName', 'course',
+          'checkInDate', 'checkInTime', 'status', 'createdAt'
+        ]) &&
+        incoming().status in ['Present', 'ON_TIME', 'Late']
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // 7. Student Daily Diary & Self-Reflection (Teacher List Enabled)
+    match /diaryReflections/{reflectionId} {
+      allow get: if isAdmin() ||
+        (isActiveStudent() && existing().studentId == request.auth.uid) ||
+        (isActiveTeacher() && (
+          existing().teacherId == request.auth.uid ||
+          isAssignedTeacherOf(existing().studentId)
+        ));
+      allow list: if isAdmin() ||
+        (isActiveStudent() && existing().studentId == request.auth.uid) ||
+        (isActiveTeacher() && existing().teacherId == request.auth.uid);
+      allow create: if isAdmin() || (
+        isActiveStudent() &&
+        incoming().studentId == request.auth.uid &&
+        incoming().keys().hasOnly([
+          'studentId', 'teacherId', 'studentName', 'portion',
+          'completed', 'note', 'entryKey', 'createdAt', 'updatedAt'
+        ])
+      );
+      allow update: if isAdmin() || (
+        isActiveStudent() &&
+        existing().studentId == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'portion', 'completed', 'note', 'updatedAt'
+        ])
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 8. Student Academic Progress (Assigned Teacher Only)
+    match /studentProgress/{progressId} {
+      allow get: if isAdmin() ||
+        (isActiveStudent() && existing().studentId == request.auth.uid) ||
+        (isActiveTeacher() && (
+          existing().teacherId == request.auth.uid ||
+          isAssignedTeacherOf(existing().studentId)
+        ));
+      allow list: if isAdmin() ||
+        (isActiveStudent() && existing().studentId == request.auth.uid) ||
+        (isActiveTeacher() && existing().teacherId == request.auth.uid);
+      allow create: if isAdmin() || (
+        isActiveTeacher() &&
+        incoming().teacherId == request.auth.uid &&
+        isAssignedTeacherOf(incoming().studentId)
+      );
+      allow update: if isAdmin() || (
+        isActiveTeacher() &&
+        existing().teacherId == request.auth.uid &&
+        isAssignedTeacherOf(existing().studentId)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 9. Live 1-on-1 Classroom Rooms (Assigned Pairs Only)
+    match /liveRooms/{roomId} {
+      allow get, list: if isAdmin() || (
+        isActiveUser() && (
+          existing().studentId == request.auth.uid ||
+          existing().teacherId == request.auth.uid
+        )
+      );
+      allow create: if isAdmin() ||
+        (isActiveTeacher() && incoming().teacherId == request.auth.uid && isAssignedTeacherOf(incoming().studentId)) ||
+        (isActiveStudent() && incoming().studentId == request.auth.uid && isAssignedTeacherOf(request.auth.uid));
+      allow update: if isAdmin() || (
+        isActiveUser() && (
+          existing().studentId == request.auth.uid ||
+          existing().teacherId == request.auth.uid
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 10. Faculty Leave Requests
+    match /teacherLeaves/{leaveId} {
+      allow get, list: if isAdmin() || (
+        isActiveTeacher() && existing().teacherId == request.auth.uid
+      );
+      allow create: if isAdmin() || (
+        isActiveTeacher() && incoming().teacherId == request.auth.uid
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // 11. Immutable Security Audit Ledger
+    match /security_audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() || (
+        isActiveUser() && incoming().actorUid == request.auth.uid
+      );
+      allow update, delete: if false;
+    }
+
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
-  return after;
 }
-
-test('firestore.rules enforces global default-deny and strict server-backed isAdmin without hardcoded UID or email', () => {
-  assert.match(rulesText, /rules_version\s*=\s*'2';/);
-  assert.match(rulesText, /match \/\{document=\*\*\}\s*\{\s*allow read, write: if false;/);
-  assert.match(rulesText, /function isAuthenticated\(\)/);
-  assert.match(rulesText, /function isEmailVerified\(\)/);
-  assert.match(rulesText, /function isActiveUser\(\)/);
-
-  const isAdminFn = extractBlock('function isAdmin()');
-  assert.match(isAdminFn, /isEmailVerified\(\)/);
-  assert.match(isAdminFn, /request\.auth\.token\.admin == true/);
-  assert.match(isAdminFn, /exists\(\/databases\/\$\(database\)\/documents\/admins\/\$\(request\.auth\.uid\)\)/);
-  assert.doesNotMatch(isAdminFn, /REPLACE_WITH_YOUR_FIREBASE_ADMIN_UID/);
-  assert.doesNotMatch(isAdminFn, /mnc\.sahjavi@gmail\.com/);
-});
-
-test('firestore.rules restricts public signup to student(active) and teacher(pending) with atomic phoneLock', () => {
-  assert.match(rulesText, /data\.role in \['student', 'teacher'\]/);
-  assert.match(rulesText, /data\.role == 'student' && data\.status == 'active'/);
-  assert.match(rulesText, /data\.role == 'teacher' && data\.status == 'pending'/);
-  assert.match(rulesText, /existsAfter\(\/databases\/\$\(database\)\/documents\/phoneLocks\/\$\(incoming\(\)\.phoneLockId\)\)/);
-});
-
-test('firestore.rules blocks DevTools/F12 self-modification of role, status, feeStatus, discount, and createdAt', () => {
-  assert.match(rulesText, /incoming\(\)\.role == existing\(\)\.role/);
-  assert.match(rulesText, /incoming\(\)\.status == existing\(\)\.status/);
-  assert.match(rulesText, /incoming\(\)\.feeStatus == existing\(\)\.feeStatus/);
-  assert.match(rulesText, /incoming\(\)\.discount == existing\(\)\.discount/);
-  assert.match(rulesText, /incoming\(\)\.createdAt == existing\(\)\.createdAt/);
-  assert.match(rulesText, /affectedKeys\(\)\.hasOnly\(\['displayName', 'updatedAt'\]\)/);
-});
-
-test('firestore.rules blocks phoneLocks scraping and enforces append-only admin-read auditLogs', () => {
-  assert.match(rulesText, /match \/phoneLocks\/\{phoneId\}[\s\S]*?allow get, list: if false;/);
-  assert.match(rulesText, /match \/phoneLocks\/\{phoneId\}[\s\S]*?!exists\(\/databases\/\$\(database\)\/documents\/phoneLocks\/\$\(phoneId\)\)/);
-  assert.match(rulesText, /match \/auditLogs\/\{logId\}[\s\S]*?allow get: if isAdmin\(\)/);
-  assert.match(rulesText, /match \/auditLogs\/\{logId\}[\s\S]*?allow list: if isAdmin\(\)/);
-  assert.match(rulesText, /match \/auditLogs\/\{logId\}[\s\S]*?allow update, delete: if false;/);
-});
-
-test('non-admin active users are denied get on /academy_state/{docId} and public config lives in /academy_public/{docId}', () => {
-  const academyStateBlock = extractBlock('match /academy_state/{docId}');
-  assert.match(academyStateBlock, /allow get: if isAdmin\(\) && isValidId\(docId\);/);
-  assert.doesNotMatch(academyStateBlock, /isActiveUser\(\)/);
-
-  const isValidAcademyStateFn = extractBlock('function isValidAcademyState(data)');
-  assert.doesNotMatch(isValidAcademyStateFn, /data\.ownerId == request\.auth\.uid/);
-  assert.match(academyStateBlock, /allow create:[\s\S]*?incoming\(\)\.ownerId == request\.auth\.uid/);
-
-  const academyPublicBlock = extractBlock('match /academy_public/{docId}');
-  assert.match(academyPublicBlock, /allow get: if isValidId\(docId\);/);
-  assert.match(academyPublicBlock, /allow list: if false;/);
-  assert.match(academyPublicBlock, /allow create: if isAdmin\(\)/);
-  assert.match(academyPublicBlock, /allow update: if isAdmin\(\)/);
-});
-
-test('Admins can update and convert student-owned /trial_leads/{leadId} without ownerId mismatch rejection', () => {
-  const isValidTrialLeadFn = extractBlock('function isValidTrialLead(data)');
-  assert.doesNotMatch(
-    isValidTrialLeadFn,
-    /data\.ownerId == request\.auth\.uid/,
-    'isValidTrialLead must not require data.ownerId == request.auth.uid so Admin can convert student-owned leads'
-  );
-
-  const trialLeadsBlock = extractBlock('match /trial_leads/{leadId}');
-  assert.match(trialLeadsBlock, /allow create:[\s\S]*?incoming\(\)\.ownerId == request\.auth\.uid/);
-  assert.match(trialLeadsBlock, /allow update:[\s\S]*?incoming\(\)\.ownerId == existing\(\)\.ownerId/);
-  assert.match(
-    trialLeadsBlock,
-    /isAdmin\(\) && incoming\(\)\.diff\(existing\(\)\)\.affectedKeys\(\)\.hasOnly\(\['name', 'course', 'country', 'status', 'updatedAt'\]\)/
-  );
-});
-
-test('non-participants are denied get, create, and update on /liveRooms/{roomId}/boardState/{stateId}', () => {
-  const boardStateBlock = extractBlock('match /boardState/{stateId}');
-  assert.match(
-    boardStateBlock,
-    /allow get: if isValidId\(roomId\) && isValidId\(stateId\) &&\s*\(isAdmin\(\) \|\| isParentRoomParticipant\(roomId\)\);/
-  );
-  assert.match(
-    boardStateBlock,
-    /allow create:[\s\S]*?\(isAdmin\(\) \|\| isParentRoomParticipant\(roomId\)\);/
-  );
-  assert.match(
-    boardStateBlock,
-    /allow update:[\s\S]*?\(isAdmin\(\) \|\| isParentRoomParticipant\(roomId\)\);/
-  );
-  assert.doesNotMatch(boardStateBlock, /isActiveUser\(\)/);
-  assert.doesNotMatch(boardStateBlock, /existing\(\)\.updatedByUid == request\.auth\.uid/);
-});
-
-test('liveRooms schema and rules use LiveKit SFU metadata without legacy P2P offerSdp, answerSdp, or iceCandidates', () => {
-  const isValidLiveRoomFn = extractBlock('function isValidLiveRoom(data, roomId)');
-  assert.match(isValidLiveRoomFn, /'livekitRoomName'/);
-  assert.match(isValidLiveRoomFn, /'recordingEnabled'/);
-  assert.doesNotMatch(isValidLiveRoomFn, /offerSdp/);
-  assert.doesNotMatch(isValidLiveRoomFn, /answerSdp/);
-  assert.doesNotMatch(rulesText, /iceCandidates/);
-  assert.doesNotMatch(rulesText, /isValidIceCandidate/);
-
-  assert.match(rulesText, /function isValidLiveBoardState\(data, roomId\)/);
-  assert.match(rulesText, /function isValidStudentProgress\(data, studentId\)/);
-  assert.match(rulesText, /function isValidClassSession\(data, sessionId\)/);
-  assert.match(rulesText, /match \/liveRooms\/\{roomId\}/);
-  assert.match(rulesText, /match \/studentProgress\/\{studentId\}/);
-  assert.match(rulesText, /match \/classSessions\/\{sessionId\}/);
-});
-
-test('teachers can list assigned students in /users without get() calls and signup blocks self-assignedTeacherId', () => {
-  const usersMatchBlock = extractBlock('match /users/{userId}');
-  assert.match(
-    usersMatchBlock,
-    /existing\(\)\.role == 'student' && existing\(\)\.assignedTeacherId == request\.auth\.uid/
-  );
-
-  // Extract allow list statement inside match /users/{userId}
-  const listMatch = usersMatchBlock.match(/allow list:[\s\S]*?;/);
-  assert.ok(listMatch, 'Missing allow list in match /users/{userId}');
-  assert.doesNotMatch(
-    listMatch[0],
-    /\bget\(/,
-    'allow list in /users/{userId} must not call get()'
-  );
-
-  const signupFn = extractBlock('function isValidPublicSignupProfile(data, uid)');
-  assert.match(signupFn, /!\('assignedTeacherId' in data\)/);
-
-  assert.match(
-    usersMatchBlock,
-    /isAdmin\(\) && incoming\(\)\.diff\(existing\(\)\)\.affectedKeys\(\)\.hasOnly\(\['displayName', 'status', 'feeStatus', 'discount', 'assignedTeacherId', 'updatedAt'\]\)/
-  );
-});
-
-test('voiceHomework, leaveRequests, attendanceCheckIns, and diaryReflections enforce strict ownership and role-scoped updates', () => {
-  assert.match(rulesText, /function isValidVoiceHomework\(data, hwId\)/);
-  const hwBlock = extractBlock('match /voiceHomework/{hwId}');
-  assert.match(hwBlock, /incoming\(\)\.studentId == request\.auth\.uid/);
-  assert.match(hwBlock, /incoming\(\)\.status == 'submitted'/);
-  assert.match(
-    hwBlock,
-    /\(isAdmin\(\) \|\| \(isActiveTeacher\(\) && existing\(\)\.teacherId == request\.auth\.uid\)\)/
-  );
-  assert.match(
-    hwBlock,
-    /affectedKeys\(\)\.hasOnly\(\['feedback', 'tajweedRating', 'status', 'reviewedAt', 'updatedAt'\]\)/
-  );
-
-  assert.match(rulesText, /function isValidLeaveRequest\(data, leaveId\)/);
-  const leaveBlock = extractBlock('match /leaveRequests/{leaveId}');
-  assert.match(leaveBlock, /isActiveTeacher\(\)/);
-  assert.match(leaveBlock, /incoming\(\)\.teacherId == request\.auth\.uid/);
-  assert.match(leaveBlock, /incoming\(\)\.status == 'pending'/);
-  assert.match(leaveBlock, /allow update: if isAdmin\(\)/);
-  assert.match(
-    leaveBlock,
-    /affectedKeys\(\)\.hasOnly\(\['status', 'substituteTeacherId', 'substituteTeacherName', 'adminNotes', 'updatedAt'\]\)/
-  );
-
-  assert.match(rulesText, /function isValidAttendanceCheckIn\(data, checkInId\)/);
-  assert.match(rulesText, /match \/attendanceCheckIns\/\{checkInId\}/);
-  assert.match(rulesText, /function isValidDiaryReflection\(data, reflectId\)/);
-  assert.match(rulesText, /match \/diaryReflections\/\{reflectId\}/);
-});

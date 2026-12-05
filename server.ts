@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
@@ -44,11 +45,49 @@ PUBLIC ACADEMY KNOWLEDGE BASE YOU CAN FREELY SHARE:
   - Student Portal: Students sign in to view their own schedule, join live classes, check fee status, and upload payment slips. If a trial expires or fee due date passes, classes show "Classes Locked — Fee Required" until payment is verified.
   - Teacher Portal: Teachers sign in to start verified paid classes, track attendance (5-minute grace window for ON_TIME status), mark student absent after a 10-minute verified wait, request leave, or accept substitute classes.`;
 
+// Lightweight in-memory sliding-window rate limiter
+const rateLimitBuckets = new Map<string, number[]>();
+
+function isRateLimited(bucketKey: string, maxRequests: number, windowMs: number): boolean {
+  const now = Date.now();
+  const timestamps = (rateLimitBuckets.get(bucketKey) || []).filter((ts) => now - ts < windowMs);
+  if (timestamps.length >= maxRequests) {
+    rateLimitBuckets.set(bucketKey, timestamps);
+    return true;
+  }
+  timestamps.push(now);
+  rateLimitBuckets.set(bucketKey, timestamps);
+  return false;
+}
+
+function getClientIp(req: express.Request): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  return req.ip || 'unknown';
+}
+
 function sanitizeFloatingAiText(text: string): string {
   return text
     .replace(/\*\*/g, '')
-    .replace(/\+?92\s*305\s*6621321/g, ACADEMY_SUPPORT_CONTACTS.email)
+    // Redact any international or mobile phone numbers while keeping prices/dates intact
+    .replace(/\+\d{1,3}(?:[\s.-]?\d){7,13}/g, ACADEMY_SUPPORT_CONTACTS.email)
+    .replace(/\b03\d{2}[\s.-]?\d{7}\b/g, ACADEMY_SUPPORT_CONTACTS.email)
+    .replace(/\b07\d{3}[\s.-]?\d{6}\b/g, ACADEMY_SUPPORT_CONTACTS.email)
     .trim();
+}
+
+function readFirebaseAppletConfig(): { projectId?: string; firestoreDatabaseId?: string } {
+  try {
+    const configPath = path.join(__dirname, 'firebase-applet-config.json');
+    if (fs.existsSync(configPath)) {
+      return JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+    }
+  } catch {
+    // Fallback to environment defaults
+  }
+  return {};
 }
 
 async function generateAcademyAiAnswerWithRetry(
@@ -91,11 +130,19 @@ async function generateAcademyAiAnswerWithRetry(
 
 async function startServer() {
   const app = express();
-  app.use(express.json());
+  app.use(express.json({ limit: '64kb' }));
 
-  app.post('/api/help-ai-ask', async (req, res) => {
+  const handleHelpAiAsk = async (req: express.Request, res: express.Response) => {
     try {
-      const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+      const clientIp = getClientIp(req);
+      if (isRateLimited(`help-ai:${clientIp}`, 25, 60_000)) {
+        res.status(429).json({
+          error: 'Too many requests. Please wait a minute before asking another question.',
+        });
+        return;
+      }
+
+      const question = typeof req.body?.question === 'string' ? req.body.question.trim().slice(0, 600) : '';
       const history = Array.isArray(req.body?.history) ? req.body.history : [];
 
       if (!question) {
@@ -137,7 +184,7 @@ async function startServer() {
           ? history
               .slice(-4)
               .map((turn: { role?: string; text?: string }) =>
-                `${turn.role === 'assistant' ? 'Assistant' : 'User'}: ${String(turn.text || '')}`
+                `${turn.role === 'assistant' ? 'Assistant' : 'User'}: ${String(turn.text || '').slice(0, 400)}`
               )
               .join('\n') + `\nUser: ${question}`
           : question;
@@ -145,17 +192,92 @@ async function startServer() {
       const rawText = await generateAcademyAiAnswerWithRetry(ai, conversationContext, question);
       const postCheck = checkRestrictedPersonalOrAdminQuery(rawText);
 
+      if (postCheck.blocked) {
+        res.json({
+          answer:
+            postCheck.refusalMessage ||
+            'For privacy and security reasons, personal and administrative details are strictly confidential and protected.',
+          blockedByPrivacyGuard: true,
+          category: 'SECURITY_GUARD',
+        });
+        return;
+      }
+
       res.json({
-        answer: postCheck.blocked
-          ? privacyGuard.refusalMessage
-          : rawText ||
-            'I am here to help with any questions about Noorly Global Quran Academy courses, classes, worship tools, and tuition fees.',
+        answer:
+          rawText ||
+          'I am here to help with any questions about Noorly Global Quran Academy courses, classes, worship tools, and tuition fees.',
         blockedByPrivacyGuard: false,
         category: 'AI_ASSISTANT',
       });
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'Unable to reach the AI Help Assistant right now.';
+      res.status(500).json({ error: message });
+    }
+  };
+
+  app.post('/api/help-ai-ask', handleHelpAiAsk);
+  app.post('/api/live/help-ai-ask', handleHelpAiAsk);
+
+  // Public 3-Day Free Trial Lead Delivery (Writes via Firebase Admin SDK so unauthenticated visitors reach Admin)
+  app.post('/api/live/trial-lead', async (req, res) => {
+    try {
+      const clientIp = getClientIp(req);
+      if (isRateLimited(`trial-lead:${clientIp}`, 6, 10 * 60_000)) {
+        res.status(429).json({ error: 'Too many trial submissions. Please try again shortly.' });
+        return;
+      }
+
+      const studentName = String(req.body?.studentName || '').trim().slice(0, 120);
+      const phone = String(req.body?.phone || '').trim().slice(0, 40);
+      const email = String(req.body?.email || '').trim().slice(0, 120);
+      const courseTrack = String(req.body?.courseTrack || '16-Line Tajweed-ul-Quran').trim().slice(0, 120);
+
+      if (!studentName || (!phone && !email)) {
+        res.status(400).json({ error: 'Student name and contact phone or email are required.' });
+        return;
+      }
+
+      const rawId = String(req.body?.id || `TRL-${Math.floor(100 + Math.random() * 899)}`)
+        .replace(/[^a-zA-Z0-9_-]/g, '')
+        .slice(0, 40);
+
+      const leadPayload = {
+        name: studentName,
+        studentName,
+        phone,
+        email,
+        country: String(req.body?.country || 'Global').trim().slice(0, 80),
+        course: courseTrack,
+        courseTrack,
+        tutorPref: String(req.body?.tutorPref || 'Any Available Senior Tutor').trim().slice(0, 80),
+        preferredSlot: String(req.body?.preferredSlot || '3 Days/wk • 30 mins').trim().slice(0, 120),
+        assignedTutor: String(req.body?.assignedTutor || 'Unassigned').trim().slice(0, 120),
+        status: 'Pending Assignment',
+        createdAt: new Date().toISOString().slice(0, 10),
+        updatedAt: new Date().toISOString(),
+      };
+
+      try {
+        const { getApps, initializeApp } = await import('firebase-admin/app');
+        const { getFirestore } = await import('firebase-admin/firestore');
+        const appletCfg = readFirebaseAppletConfig();
+        const adminApp =
+          getApps()[0] ||
+          initializeApp(appletCfg.projectId ? { projectId: appletCfg.projectId } : undefined);
+        const adminDb = appletCfg.firestoreDatabaseId
+          ? getFirestore(adminApp, appletCfg.firestoreDatabaseId)
+          : getFirestore(adminApp);
+
+        await adminDb.collection('trial_leads').doc(rawId).set(leadPayload, { merge: true });
+        res.json({ ok: true, id: rawId, persisted: 'firestore_admin' });
+      } catch {
+        // Graceful fallback when local preview runs without GCP service credentials
+        res.json({ ok: true, id: rawId, persisted: 'local_fallback' });
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to submit trial lead.';
       res.status(500).json({ error: message });
     }
   });
@@ -172,40 +294,65 @@ async function startServer() {
       options?: { allowDefaultCredentials?: boolean }
     ) => Promise<{ statusCode: number; headers?: Record<string, string>; body: string }>
   ) => {
-    const result = await fnHandler(
-      {
-        httpMethod: req.method,
-        headers: req.headers,
-        body: req.body && Object.keys(req.body).length > 0 ? JSON.stringify(req.body) : null,
-      },
-      { allowDefaultCredentials: true }
-    );
-    if (result.headers) {
-      for (const [key, val] of Object.entries(result.headers)) {
-        res.setHeader(key, val);
+    try {
+      const result = await fnHandler(
+        {
+          httpMethod: req.method,
+          headers: req.headers,
+          body: req.body && Object.keys(req.body).length > 0 ? JSON.stringify(req.body) : null,
+        },
+        { allowDefaultCredentials: true }
+      );
+      if (result.headers) {
+        for (const [key, val] of Object.entries(result.headers)) {
+          res.setHeader(key, val);
+        }
       }
+      res.status(result.statusCode).send(result.body);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Live function execution failed.';
+      res.status(500).json({ error: message });
     }
-    res.status(result.statusCode).send(result.body);
   };
 
   app.all('/api/live/token', async (req, res) => {
-    const { handleLiveTokenRequest } = await import('./netlify/functions/token.ts');
-    await forwardLiveFunction(req, res, handleLiveTokenRequest);
+    try {
+      const { handleLiveTokenRequest } = await import('./netlify/functions/token.ts');
+      await forwardLiveFunction(req, res, handleLiveTokenRequest);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Token service unavailable.';
+      res.status(500).json({ error: message });
+    }
   });
 
   app.all('/api/live/issue-token', async (req, res) => {
-    const { handleLiveTokenRequest } = await import('./netlify/functions/token.ts');
-    await forwardLiveFunction(req, res, handleLiveTokenRequest);
+    try {
+      const { handleLiveTokenRequest } = await import('./netlify/functions/token.ts');
+      await forwardLiveFunction(req, res, handleLiveTokenRequest);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Token service unavailable.';
+      res.status(500).json({ error: message });
+    }
   });
 
   app.all('/api/live/end-class', async (req, res) => {
-    const { handler: endClassHandler } = await import('./netlify/functions/end-class.js');
-    await forwardLiveFunction(req, res, endClassHandler);
+    try {
+      const { handler: endClassHandler } = await import('./netlify/functions/end-class.js');
+      await forwardLiveFunction(req, res, endClassHandler);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'End-class service unavailable.';
+      res.status(500).json({ error: message });
+    }
   });
 
   app.all('/api/live/provision-admin', async (req, res) => {
-    const { handleProvisionAdminRequest } = await import('./netlify/functions/provision-admin.ts');
-    await forwardLiveFunction(req, res, handleProvisionAdminRequest);
+    try {
+      const { handleProvisionAdminRequest } = await import('./netlify/functions/provision-admin.ts');
+      await forwardLiveFunction(req, res, handleProvisionAdminRequest);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Admin provisioning unavailable.';
+      res.status(500).json({ error: message });
+    }
   });
 
   if (process.env.NODE_ENV !== 'production') {

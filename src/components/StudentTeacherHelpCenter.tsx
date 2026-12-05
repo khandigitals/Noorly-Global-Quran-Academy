@@ -168,7 +168,7 @@ const InlinePortalHelpBanner: React.FC<InlinePortalHelpBannerProps> = ({
       {/* Top Banner Header */}
       <div
         className={`${
-          mode === 'HOME' ? 'hidden' : 'flex'
+          mode === 'HOME' || mode === 'STUDENT' ? 'hidden' : 'flex'
         } bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 px-5 sm:px-7 py-5 text-white flex-col lg:flex-row lg:items-center justify-between gap-4`}
       >
         <div className="space-y-1">

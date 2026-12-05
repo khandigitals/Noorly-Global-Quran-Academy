@@ -75,7 +75,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'ownerId', 'email', 'displayName', 'phone', 'phoneLockId',
-          'role', 'status', 'feeStatus', 'discount', 'createdAt', 'updatedAt'
+          'role', 'status', 'feeStatus', 'discount', 'assignedTeacherId', 'createdAt', 'updatedAt'
         ]) &&
         data.ownerId is string && isValidId(data.ownerId) &&
         data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
@@ -87,6 +87,7 @@ service cloud.firestore {
         data.status is string && data.status in ['active', 'pending', 'suspended', 'rejected'] &&
         data.feeStatus is string && data.feeStatus in ['unpaid', 'paid', 'overdue'] &&
         data.discount is number && data.discount >= 0 && data.discount <= 90 &&
+        (!('assignedTeacherId' in data) || (data.assignedTeacherId is string && isValidId(data.assignedTeacherId))) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -95,6 +96,7 @@ service cloud.firestore {
       return isValidUserProfile(data) &&
         data.ownerId == uid &&
         data.role in ['student', 'teacher'] &&
+        !('assignedTeacherId' in data) &&
         ((data.role == 'student' && data.status == 'active') ||
          (data.role == 'teacher' && data.status == 'pending')) &&
         data.feeStatus == 'unpaid' &&
@@ -288,6 +290,94 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidVoiceHomework(data, hwId) {
+      return data.keys().hasAll([
+          'hwId', 'studentId', 'teacherId', 'studentName', 'course',
+          'portion', 'duration', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'hwId', 'studentId', 'teacherId', 'studentName', 'course',
+          'portion', 'duration', 'status', 'feedback', 'tajweedRating',
+          'reviewedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.hwId is string && data.hwId == hwId && isValidId(data.hwId) &&
+        data.studentId is string && isValidId(data.studentId) &&
+        data.teacherId is string && isValidId(data.teacherId) &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+        data.course is string && data.course.size() >= 1 && data.course.size() <= 120 &&
+        data.portion is string && data.portion.size() >= 1 && data.portion.size() <= 200 &&
+        data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 32 &&
+        data.status is string && data.status in ['submitted', 'reviewed'] &&
+        (!('feedback' in data) || (data.feedback is string && data.feedback.size() <= 500)) &&
+        (!('tajweedRating' in data) || (data.tajweedRating is number && data.tajweedRating >= 1 && data.tajweedRating <= 5)) &&
+        (!('reviewedAt' in data) || data.reviewedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLeaveRequest(data, leaveId) {
+      return data.keys().hasAll([
+          'leaveId', 'teacherId', 'teacherName', 'leaveDate', 'leaveType',
+          'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'leaveId', 'teacherId', 'teacherName', 'leaveDate', 'leaveType',
+          'notes', 'status', 'substituteTeacherId', 'substituteTeacherName',
+          'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.leaveId is string && data.leaveId == leaveId && isValidId(data.leaveId) &&
+        data.teacherId is string && isValidId(data.teacherId) &&
+        data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120 &&
+        data.leaveDate is string && data.leaveDate.size() >= 8 && data.leaveDate.size() <= 32 &&
+        data.leaveType is string && data.leaveType.size() >= 2 && data.leaveType.size() <= 80 &&
+        data.notes is string && data.notes.size() <= 400 &&
+        data.status is string && data.status in ['pending', 'approved', 'declined'] &&
+        (!('substituteTeacherId' in data) || (data.substituteTeacherId is string && isValidId(data.substituteTeacherId))) &&
+        (!('substituteTeacherName' in data) || (data.substituteTeacherName is string && data.substituteTeacherName.size() <= 120)) &&
+        (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 400)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAttendanceCheckIn(data, checkInId) {
+      return data.keys().hasAll([
+          'checkInId', 'studentId', 'studentName', 'course',
+          'checkInDate', 'checkInTime', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'checkInId', 'studentId', 'studentName', 'course',
+          'checkInDate', 'checkInTime', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.checkInId is string && data.checkInId == checkInId && isValidId(data.checkInId) &&
+        data.studentId is string && isValidId(data.studentId) &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+        data.course is string && data.course.size() >= 1 && data.course.size() <= 120 &&
+        data.checkInDate is string && data.checkInDate.size() >= 8 && data.checkInDate.size() <= 32 &&
+        data.checkInTime is string && data.checkInTime.size() >= 2 && data.checkInTime.size() <= 40 &&
+        data.status is string && data.status in ['Present', 'Late'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDiaryReflection(data, reflectId) {
+      return data.keys().hasAll([
+          'reflectId', 'studentId', 'studentName', 'portion',
+          'completed', 'note', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'reflectId', 'studentId', 'studentName', 'portion',
+          'completed', 'note', 'createdAt', 'updatedAt'
+        ]) &&
+        data.reflectId is string && data.reflectId == reflectId && isValidId(data.reflectId) &&
+        data.studentId is string && isValidId(data.studentId) &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+        data.portion is string && data.portion.size() >= 1 && data.portion.size() <= 160 &&
+        data.completed is bool &&
+        data.note is string && data.note.size() <= 400 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // =========================================================================
     // 3. SERVER-PROVISIONED ADMINS LOOKUP (NO CLIENT WRITES)
     // =========================================================================
@@ -300,9 +390,18 @@ service cloud.firestore {
     // 4. USERS COLLECTION (ZERO-TRUST RBAC + ANTI-PRIVILEGE-ESCALATION)
     // =========================================================================
     match /users/{userId} {
-      // Owner may read own doc (required for Verify Email / Pending / Kill-Switch listener); Admin may read any
-      allow get: if isAuthenticated() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
-      allow list: if isEmailVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      // Owner may read own doc; Admin may read any; assigned teacher may read assigned student
+      allow get: if isAuthenticated() && isValidId(userId) && (
+        request.auth.uid == userId ||
+        isAdmin() ||
+        (isActiveTeacher() && existing().role == 'student' && existing().assignedTeacherId == request.auth.uid)
+      );
+      // List without get() calls: owner, Admin, or teacher querying assigned students
+      allow list: if isEmailVerified() && (
+        existing().ownerId == request.auth.uid ||
+        isAdmin() ||
+        (existing().role == 'student' && existing().assignedTeacherId == request.auth.uid)
+      );
 
       // Public signup: ONLY student (active) or teacher (pending); blocks admin signup & enforces atomic phoneLock
       allow create: if isAuthenticated() && isValidId(userId) &&
@@ -312,7 +411,7 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         existsAfter(/databases/$(database)/documents/phoneLocks/$(incoming().phoneLockId));
 
-      // Self-update strictly forbids touching role, status, feeStatus, discount, email, phone, phoneLockId, ownerId, createdAt
+      // Self-update strictly forbids touching role, status, feeStatus, discount, assignedTeacherId, email, phone, phoneLockId, ownerId, createdAt
       allow update: if isEmailVerified() && isValidId(userId) &&
         isValidUserProfile(incoming()) &&
         incoming().createdAt == existing().createdAt &&
@@ -321,7 +420,7 @@ service cloud.firestore {
         incoming().phone == existing().phone &&
         incoming().phoneLockId == existing().phoneLockId &&
         incoming().updatedAt == request.time && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'status', 'feeStatus', 'discount', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'status', 'feeStatus', 'discount', 'assignedTeacherId', 'updatedAt'])) ||
           (request.auth.uid == userId &&
             existing().status == 'active' &&
             incoming().role == existing().role &&
@@ -517,6 +616,133 @@ service cloud.firestore {
         (isAdmin() || isActiveTeacher());
       allow update: if false;
       allow delete: if isAdmin() && isValidId(sessionId);
+    }
+
+    // =========================================================================
+    // 12. VOICE RECITATION HOMEWORK (STUDENT SUBMITS; ASSIGNED TEACHER/ADMIN REVIEWS)
+    // =========================================================================
+    match /voiceHomework/{hwId} {
+      allow get: if isValidId(hwId) && (
+        isAdmin() ||
+        (isActiveUser() && (existing().studentId == request.auth.uid || existing().teacherId == request.auth.uid))
+      );
+      allow list: if isEmailVerified() && (
+        isAdmin() ||
+        existing().studentId == request.auth.uid ||
+        existing().teacherId == request.auth.uid
+      );
+      allow create: if isValidId(hwId) &&
+        isActiveUser() &&
+        isValidVoiceHomework(incoming(), hwId) &&
+        incoming().studentId == request.auth.uid &&
+        incoming().status == 'submitted' &&
+        !('feedback' in incoming()) &&
+        !('tajweedRating' in incoming()) &&
+        !('reviewedAt' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(hwId) &&
+        isValidVoiceHomework(incoming(), hwId) &&
+        incoming().hwId == existing().hwId &&
+        incoming().studentId == existing().studentId &&
+        incoming().teacherId == existing().teacherId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (isActiveTeacher() && existing().teacherId == request.auth.uid)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['feedback', 'tajweedRating', 'status', 'reviewedAt', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(hwId);
+    }
+
+    // =========================================================================
+    // 13. TEACHER LEAVE REQUESTS (TEACHER CREATES PENDING; ADMIN APPROVES/DECLINES)
+    // =========================================================================
+    match /leaveRequests/{leaveId} {
+      allow get: if isValidId(leaveId) && (
+        isAdmin() ||
+        (isActiveTeacher() && existing().teacherId == request.auth.uid)
+      );
+      allow list: if isEmailVerified() && (
+        isAdmin() ||
+        existing().teacherId == request.auth.uid
+      );
+      allow create: if isValidId(leaveId) &&
+        isActiveTeacher() &&
+        isValidLeaveRequest(incoming(), leaveId) &&
+        incoming().teacherId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        !('substituteTeacherId' in incoming()) &&
+        !('substituteTeacherName' in incoming()) &&
+        !('adminNotes' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(leaveId) &&
+        isValidLeaveRequest(incoming(), leaveId) &&
+        incoming().leaveId == existing().leaveId &&
+        incoming().teacherId == existing().teacherId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'substituteTeacherId', 'substituteTeacherName', 'adminNotes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(leaveId);
+    }
+
+    // =========================================================================
+    // 14. STUDENT DAILY ATTENDANCE CHECK-INS (STUDENT OWNED; TEACHER/ADMIN READ)
+    // =========================================================================
+    match /attendanceCheckIns/{checkInId} {
+      allow get: if isValidId(checkInId) && (
+        isAdmin() ||
+        isActiveTeacher() ||
+        (isActiveUser() && existing().studentId == request.auth.uid)
+      );
+      allow list: if isEmailVerified() && (
+        isAdmin() ||
+        existing().studentId == request.auth.uid
+      );
+      allow create: if isValidId(checkInId) &&
+        isActiveUser() &&
+        isValidAttendanceCheckIn(incoming(), checkInId) &&
+        incoming().studentId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(checkInId) &&
+        isValidAttendanceCheckIn(incoming(), checkInId) &&
+        incoming().checkInId == existing().checkInId &&
+        incoming().studentId == existing().studentId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (isActiveUser() && existing().studentId == request.auth.uid)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['checkInTime', 'status', 'course', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(checkInId);
+    }
+
+    // =========================================================================
+    // 15. STUDENT DAILY DIARY REFLECTIONS (STUDENT OWNED; TEACHER/ADMIN READ)
+    // =========================================================================
+    match /diaryReflections/{reflectId} {
+      allow get: if isValidId(reflectId) && (
+        isAdmin() ||
+        isActiveTeacher() ||
+        (isActiveUser() && existing().studentId == request.auth.uid)
+      );
+      allow list: if isEmailVerified() && (
+        isAdmin() ||
+        existing().studentId == request.auth.uid
+      );
+      allow create: if isValidId(reflectId) &&
+        isActiveUser() &&
+        isValidDiaryReflection(incoming(), reflectId) &&
+        incoming().studentId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(reflectId) &&
+        isValidDiaryReflection(incoming(), reflectId) &&
+        incoming().reflectId == existing().reflectId &&
+        incoming().studentId == existing().studentId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (isActiveUser() && existing().studentId == request.auth.uid)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'note', 'portion', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(reflectId);
     }
   }
 }

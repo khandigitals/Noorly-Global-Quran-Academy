@@ -1,5 +1,5 @@
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { doc, getDoc, setDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType, testConnection } from './firebase';
 import {
   getZeroTrustAuthState,
@@ -269,6 +269,8 @@ const ADMIN_CTRL: AdminControlState = {
   auditCategoryFilter: 'all'
 };
 
+let currentCourseGridFilter = 'all';
+
 declare global {
   interface Window {
     APP_STATE: any;
@@ -318,6 +320,16 @@ declare global {
       status: string;
     }>;
     updateHeaderAdminAlertIndicator?: () => void;
+    refreshStudentQrAttendanceScanner?: () => void;
+    recordQrAttendanceAuditLog?: (receipt: {
+      sessionId: string;
+      studentId: string;
+      studentName: string;
+      instructorName: string;
+      courseName: string;
+      checkInDate: string;
+      checkInTime: string;
+    }) => void;
     FAMILY_SIBLINGS: any[];
     HONOUR_STUDENTS: any[];
     switchMainTab: (tabId: string) => void;
@@ -392,6 +404,15 @@ declare global {
       notes: string;
     }) => Promise<boolean>;
   }
+}
+
+function escapeHtml(val: unknown): string {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function loadAdminControlState() {
@@ -513,8 +534,7 @@ function formatPriceWithDiscountHTML(baseUSD: number, currencyCode = 'USD', suff
   `;
 }
 
-function syncCourseAndSiblingFeesFromAdminConfig() {
-  const fees = ADMIN_CTRL.feePricing.courseFeeUSD;
+function syncCourseAndSiblingFeesFromAdminConfig(recalculatePendingInvoices = false) {
   if (Array.isArray(window.COURSES_DATA)) {
     window.COURSES_DATA.forEach((c) => {
       c.feeUSD = getCourseBaseFeeUSD(c.id || c.title);
@@ -525,9 +545,13 @@ function syncCourseAndSiblingFeesFromAdminConfig() {
       sib.feeUSD = getCourseBaseFeeUSD(sib.course);
     });
   }
-  ADMIN_CTRL.invoices.forEach((inv) => {
-    inv.amountUSD = getCourseBaseFeeUSD(inv.course);
-  });
+  if (recalculatePendingInvoices) {
+    ADMIN_CTRL.invoices.forEach((inv) => {
+      if (inv.status === 'Pending') {
+        inv.amountUSD = getCourseBaseFeeUSD(inv.course);
+      }
+    });
+  }
   if (Array.isArray(window.ADMIN_RECORDS)) {
     window.ADMIN_RECORDS.forEach((rec) => {
       if (rec.role === 'Student') {
@@ -538,8 +562,6 @@ function syncCourseAndSiblingFeesFromAdminConfig() {
       }
     });
   }
-  // avoid unused variable lint
-  void fees;
 }
 
 function renderRegionalShiftFeeSchedules() {
@@ -756,15 +778,6 @@ function updateHeaderAdminAlertIndicator() {
   if (btnEl) {
     btnEl.setAttribute('title', indicator.tooltipText);
   }
-}
-
-function escapeHtml(val: unknown): string {
-  return String(val ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 function renderEnhancedAdminDirectory() {
@@ -1035,8 +1048,8 @@ function renderAdminInvoicesList() {
   box.innerHTML = ADMIN_CTRL.invoices
     .map((inv) => {
       const isPaid = inv.status === 'Paid';
-      const baseFee = getCourseBaseFeeUSD(inv.course);
-      inv.amountUSD = baseFee;
+      // Preserve custom/sibling discounted amountUSD when present
+      const displayAmount = Number(inv.amountUSD) > 0 ? Number(inv.amountUSD) : getCourseBaseFeeUSD(inv.course);
       const safeInvNo = escapeHtml(inv.invoiceNo);
       return `
         <div class="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1050,7 +1063,7 @@ function renderAdminInvoicesList() {
             </div>
             <p class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-1.5">
               <span>${escapeHtml(inv.course)} • ${escapeHtml(inv.country)} • ${escapeHtml(inv.billingMonth)} •</span>
-              ${formatPriceWithDiscountHTML(baseFee, 'USD', '/mo')}
+              ${formatPriceWithDiscountHTML(displayAmount, 'USD', '/mo')}
             </p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
@@ -1093,26 +1106,37 @@ function renderDynamicCourseMovingSlider() {
   track.innerHTML = window.COURSES_DATA.map((course) => {
     const baseUSD = getCourseBaseFeeUSD(course.id || course.title);
     const priceHtml = formatPriceWithDiscountHTML(baseUSD, currency, '/mo');
+    const safeTitle = escapeHtml(course.title);
+    const safeBadge = escapeHtml(course.badge);
+    const safeArabic = escapeHtml(course.arabicTitle);
+    const safeStudents = escapeHtml(course.students);
+    const safeLevel = escapeHtml(course.level);
+    const safeDuration = escapeHtml(course.duration);
+    const safeDesc = escapeHtml(course.desc);
+    const safeSchedule = escapeHtml(course.schedule);
+    const safeIcon = escapeHtml(course.icon);
+    const safeLibTarget = escapeHtml(course.libraryTarget);
+    const safeCourseId = escapeHtml(course.id);
 
     return `
       <div class="w-full shrink-0 grid lg:grid-cols-12 items-stretch">
         <div class="lg:col-span-5 relative min-h-[240px] sm:min-h-[300px] bg-slate-900 overflow-hidden">
-          <img src="${course.image}"
-               onerror="this.onerror=null;this.src='${course.fallbackImage}';"
-               alt="${course.title}"
+          <img src="${escapeHtml(course.image)}"
+               onerror="this.onerror=null;this.src='${escapeHtml(course.fallbackImage)}';"
+               alt="${safeTitle}"
                class="w-full h-full object-cover opacity-90 hover:scale-105 transition-transform duration-700" />
           <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/35 to-transparent p-5 sm:p-6 flex flex-col justify-between text-white">
             <div class="flex items-center justify-between">
               <span class="px-3 py-1 rounded-full bg-teal-500/90 backdrop-blur-sm text-[11px] font-extrabold uppercase tracking-wider">
-                ${course.badge}
+                ${safeBadge}
               </span>
               <span class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center text-sm">
-                <i class="fa-solid ${course.icon}"></i>
+                <i class="fa-solid ${safeIcon}"></i>
               </span>
             </div>
             <div class="space-y-1">
-              <div class="font-quran text-2xl sm:text-3xl text-amber-300">${course.arabicTitle}</div>
-              <div class="text-xs text-slate-200 font-semibold"><i class="fa-solid fa-users text-teal-400 mr-1.5"></i>${course.students} • ${course.level}</div>
+              <div class="font-quran text-2xl sm:text-3xl text-amber-300">${safeArabic}</div>
+              <div class="text-xs text-slate-200 font-semibold"><i class="fa-solid fa-users text-teal-400 mr-1.5"></i>${safeStudents} • ${safeLevel}</div>
             </div>
           </div>
         </div>
@@ -1128,13 +1152,13 @@ function renderDynamicCourseMovingSlider() {
                   ${priceHtml}
                 </div>
                 <span class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
-                  <i class="fa-regular fa-clock text-teal-600 mr-1"></i>${course.duration}
+                  <i class="fa-regular fa-clock text-teal-600 mr-1"></i>${safeDuration}
                 </span>
               </div>
             </div>
 
-            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">${course.title}</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${course.desc}</p>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">${safeTitle}</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${safeDesc}</p>
 
             <div class="grid sm:grid-cols-2 gap-2.5 pt-1">
               ${course.highlights
@@ -1144,7 +1168,7 @@ function renderDynamicCourseMovingSlider() {
                   <span class="w-5 h-5 rounded-full bg-teal-600 text-white flex items-center justify-center text-[10px] shrink-0">
                     <i class="fa-solid fa-check"></i>
                   </span>
-                  <span>${h}</span>
+                  <span>${escapeHtml(h)}</span>
                 </div>
               `
                 )
@@ -1155,17 +1179,17 @@ function renderDynamicCourseMovingSlider() {
           <div class="pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div class="text-xs text-slate-500">
               <span class="font-bold text-slate-700 block">Monthly Tuition Fee:</span>
-              <div class="mt-0.5">${priceHtml} <span class="text-[11px] text-slate-400">(${course.schedule})</span></div>
+              <div class="mt-0.5">${priceHtml} <span class="text-[11px] text-slate-400">(${safeSchedule})</span></div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button onclick="openCourseInLibrary('${course.libraryTarget}')" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold flex items-center gap-1.5 transition">
+              <button onclick="openCourseInLibrary('${safeLibTarget}')" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold flex items-center gap-1.5 transition">
                 <i class="fa-solid fa-book-open-reader"></i>
                 <span>Open Study Material</span>
               </button>
-              <button onclick="openCourseSyllabusModal('${course.id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              <button onclick="openCourseSyllabusModal('${safeCourseId}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
                 Full Syllabus
               </button>
-              <button onclick="openTrialModal('${course.title}')" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition">
+              <button onclick="openTrialModal('${safeTitle}')" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition">
                 <span>Enroll Free Trial</span>
                 <i class="fa-solid fa-arrow-right text-[10px]"></i>
               </button>
@@ -1179,56 +1203,70 @@ function renderDynamicCourseMovingSlider() {
   window.updateCourseSliderThumbs?.();
 }
 
-function renderDynamicCoursesGrid(filter = 'all') {
+function renderDynamicCoursesGrid(filter?: string) {
+  if (typeof filter === 'string') {
+    currentCourseGridFilter = filter;
+  }
+  const activeFilter = currentCourseGridFilter || 'all';
   const grid = document.getElementById('course-showcase-grid');
   if (!grid || !Array.isArray(window.COURSES_DATA)) return;
   const currency = window.APP_STATE?.calc?.currency || 'USD';
-  const list = filter === 'all' ? window.COURSES_DATA : window.COURSES_DATA.filter((c) => c.category === filter);
+  const list = activeFilter === 'all' ? window.COURSES_DATA : window.COURSES_DATA.filter((c) => c.category === activeFilter);
 
   grid.innerHTML = list
     .map((course) => {
       const baseUSD = getCourseBaseFeeUSD(course.id || course.title);
       const priceHtml = formatPriceWithDiscountHTML(baseUSD, currency, '/mo');
+      const safeTitle = escapeHtml(course.title);
+      const safeBadge = escapeHtml(course.badge);
+      const safeArabic = escapeHtml(course.arabicTitle);
+      const safeStudents = escapeHtml(course.students);
+      const safeDuration = escapeHtml(course.duration);
+      const safeDesc = escapeHtml(course.desc);
+      const safeIcon = escapeHtml(course.icon);
+      const safeLibTarget = escapeHtml(course.libraryTarget);
+      const safeCourseId = escapeHtml(course.id);
+
       return `
         <div class="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-soft hover:shadow-xl transition-all flex flex-col justify-between group">
           <div>
             <div class="relative h-44 bg-slate-900 overflow-hidden">
-              <img src="${course.image}"
-                   onerror="this.onerror=null;this.src='${course.fallbackImage}';"
-                   alt="${course.title}"
+              <img src="${escapeHtml(course.image)}"
+                   onerror="this.onerror=null;this.src='${escapeHtml(course.fallbackImage)}';"
+                   alt="${safeTitle}"
                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
               <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/20 to-transparent p-4 flex flex-col justify-between">
                 <div class="flex items-center justify-between">
-                  <span class="px-2.5 py-1 rounded-full bg-white/95 text-teal-800 text-[10px] font-extrabold shadow-sm">${course.badge}</span>
+                  <span class="px-2.5 py-1 rounded-full bg-white/95 text-teal-800 text-[10px] font-extrabold shadow-sm">${safeBadge}</span>
                   <span class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center text-xs shadow-sm">
-                    <i class="fa-solid ${course.icon}"></i>
+                    <i class="fa-solid ${safeIcon}"></i>
                   </span>
                 </div>
-                <span class="font-quran text-xl text-amber-200">${course.arabicTitle}</span>
+                <span class="font-quran text-xl text-amber-200">${safeArabic}</span>
               </div>
             </div>
 
             <div class="p-5 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <h4 class="text-lg font-extrabold text-slate-900">${course.title}</h4>
+                <h4 class="text-lg font-extrabold text-slate-900">${safeTitle}</h4>
               </div>
               <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs flex items-center justify-between">
                 <span class="text-[11px] font-bold text-slate-500">Monthly Tuition:</span>
                 ${priceHtml}
               </div>
-              <p class="text-xs text-slate-500 leading-relaxed line-clamp-3">${course.desc}</p>
+              <p class="text-xs text-slate-500 leading-relaxed line-clamp-3">${safeDesc}</p>
             </div>
           </div>
 
           <div class="px-5 pb-5 pt-3 border-t border-slate-100 space-y-3">
             <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600">
-              <span><i class="fa-regular fa-clock text-teal-600 mr-1"></i>${course.duration}</span>
-              <span><i class="fa-solid fa-user-graduate text-sky-600 mr-1"></i>${course.students}</span>
+              <span><i class="fa-regular fa-clock text-teal-600 mr-1"></i>${safeDuration}</span>
+              <span><i class="fa-solid fa-user-graduate text-sky-600 mr-1"></i>${safeStudents}</span>
             </div>
             <div class="grid grid-cols-3 gap-1.5">
-              <button onclick="openCourseInLibrary('${course.libraryTarget}')" class="py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-[11px] font-bold transition">Study Now</button>
-              <button onclick="openCourseSyllabusModal('${course.id}')" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">Syllabus</button>
-              <button onclick="openTrialModal('${course.title}')" class="py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold transition">Free Trial</button>
+              <button onclick="openCourseInLibrary('${safeLibTarget}')" class="py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-[11px] font-bold transition">Study Now</button>
+              <button onclick="openCourseSyllabusModal('${safeCourseId}')" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">Syllabus</button>
+              <button onclick="openTrialModal('${safeTitle}')" class="py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold transition">Free Trial</button>
             </div>
           </div>
         </div>
@@ -1348,9 +1386,9 @@ function updateDynamicFeeCalculator(field?: string, value?: any) {
     }
   }
 
-  // Also refresh course cards when currency changes in calculator
+  // Refresh course cards in the active currency without resetting the user's selected category filter
   renderDynamicCourseMovingSlider();
-  renderDynamicCoursesGrid('all');
+  renderDynamicCoursesGrid(currentCourseGridFilter);
 }
 
 function updateStudentPortalFeeBanner() {
@@ -1377,7 +1415,7 @@ function updateStudentPortalFeeBanner() {
 
   const courseLabel = document.getElementById('student-active-course-label');
   if (courseLabel) {
-    courseLabel.innerHTML = `Track: <strong>${sib.course}</strong> • Tutor: <strong>${sib.tutor}</strong> • Fee: ${formatPriceWithDiscountHTML(
+    courseLabel.innerHTML = `Track: <strong>${escapeHtml(sib.course)}</strong> • Tutor: <strong>${escapeHtml(sib.tutor)}</strong> • Fee: ${formatPriceWithDiscountHTML(
       baseUSD,
       'USD',
       '/mo'
@@ -1385,11 +1423,11 @@ function updateStudentPortalFeeBanner() {
   }
 }
 
-function broadcastFeeAndDiscountChangesEverywhere() {
-  syncCourseAndSiblingFeesFromAdminConfig();
+function broadcastFeeAndDiscountChangesEverywhere(recalculatePendingInvoices = false) {
+  syncCourseAndSiblingFeesFromAdminConfig(recalculatePendingInvoices);
   populateAdminFeeAndDiscountControls();
   renderDynamicCourseMovingSlider();
-  renderDynamicCoursesGrid('all');
+  renderDynamicCoursesGrid(currentCourseGridFilter);
   renderRegionalShiftFeeSchedules();
   updateDynamicFeeCalculator();
   updateStudentPortalFeeBanner();
@@ -1578,7 +1616,7 @@ export function initExecutiveAdminControl() {
   window.updateHeaderAdminAlertIndicator = updateHeaderAdminAlertIndicator;
   updateHeaderAdminAlertIndicator();
 
-  // Override previewPrintableDocument for 'invoice' so A4 Fee Receipts show live discount & strikethrough
+  // Override previewPrintableDocument for 'invoice' with escaped HTML & dynamic current date
   const origPreviewPrintable = window.previewPrintableDocument;
   window.previewPrintableDocument = (docType = 'certificate', idx = 0) => {
     if (docType !== 'invoice') {
@@ -1601,7 +1639,16 @@ export function initExecutiveAdminControl() {
     const afterPromoUSD = baseUSD - promoDiscountUSD;
     const siblingDiscountUSD = afterPromoUSD * 0.1;
     const netPaidUSD = afterPromoUSD - siblingDiscountUSD;
-    const todayStr = '27 November 2026';
+    const todayStr = new Date().toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+
+    const safeInvNo = escapeHtml(sib.invoiceNo || 'INV-2026-9842');
+    const safeName = escapeHtml(sib.name);
+    const safeAge = escapeHtml(sib.age);
+    const safeCourse = escapeHtml(sib.course);
 
     const docHtml = `
       <div class="p-6 sm:p-8 bg-white border-2 border-slate-300 rounded-2xl space-y-5 text-xs">
@@ -1611,19 +1658,19 @@ export function initExecutiveAdminControl() {
             <p class="text-slate-500">Official Monthly Tuition Fee Invoice</p>
           </div>
           <div class="text-right">
-            <div class="font-extrabold text-sky-700">${sib.invoiceNo}</div>
-            <div class="text-slate-500">Date: ${todayStr}</div>
+            <div class="font-extrabold text-sky-700">${safeInvNo}</div>
+            <div class="text-slate-500">Date: ${escapeHtml(todayStr)}</div>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <div><span class="text-slate-400 block">Billed To Family Account</span><strong class="text-sm">${sib.name} (Age ${sib.age})</strong></div>
+          <div><span class="text-slate-400 block">Billed To Family Account</span><strong class="text-sm">${safeName} (Age ${safeAge})</strong></div>
           <div class="text-right"><span class="text-slate-400 block">Payment Status</span><strong class="text-emerald-700 uppercase">PAID • VERIFIED</strong></div>
         </div>
         <table class="w-full text-left border-collapse">
           <thead><tr class="border-b border-slate-300 text-slate-500"><th class="py-2">Description</th><th class="py-2 text-right">Amount (USD)</th></tr></thead>
           <tbody class="divide-y divide-slate-200">
             <tr>
-              <td class="py-2.5 font-bold">${sib.course} — 1-on-1 Live Classes (Monthly)</td>
+              <td class="py-2.5 font-bold">${safeCourse} — 1-on-1 Live Classes (Monthly)</td>
               <td class="py-2.5 text-right font-bold">
                 ${
                   promoPct > 0
@@ -1650,7 +1697,7 @@ export function initExecutiveAdminControl() {
     window.openModal(`
       <div class="p-6 sm:p-8 space-y-5">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 class="text-base font-extrabold text-slate-900">Tuition Fee Invoice — ${sib.invoiceNo}</h3>
+          <h3 class="text-base font-extrabold text-slate-900">Tuition Fee Invoice — ${safeInvNo}</h3>
           <button onclick="closeModal()" class="w-8 h-8 rounded-xl bg-slate-100"><i class="fa-solid fa-xmark"></i></button>
         </div>
         ${docHtml}
@@ -1669,7 +1716,7 @@ export function initExecutiveAdminControl() {
     const cleanPct = Math.max(0, Math.min(90, Math.round(Number(pct) || 0)));
     ADMIN_CTRL.feePricing.discountPercent = cleanPct;
     saveAdminControlState();
-    broadcastFeeAndDiscountChangesEverywhere();
+    broadcastFeeAndDiscountChangesEverywhere(true);
     void publishPublicAcademyConfigToFirestore();
     recordAdminAuditLog({
       category: 'fee_update',
@@ -1712,7 +1759,7 @@ export function initExecutiveAdminControl() {
     };
 
     saveAdminControlState();
-    broadcastFeeAndDiscountChangesEverywhere();
+    broadcastFeeAndDiscountChangesEverywhere(true);
     void publishPublicAcademyConfigToFirestore();
     recordAdminAuditLog({
       category: 'fee_update',
@@ -1721,12 +1768,13 @@ export function initExecutiveAdminControl() {
       details: `Updated base rates — Qaida: $${cQaida}, Tajweed: $${cTajweed}, Tafseer: $${cIrfan}, Hifz: $${cHifz} · Plans: 2d/$${p2}, 3d/$${p3}, 5d/$${p5}, 6d/$${p6}.`,
       status: 'Verified'
     });
+    window.showToast('Monthly plan rates and course tuition fees updated across the academy!', 'teal');
   };
 
   window.resetAdminFeeAndDiscounts = () => {
     ADMIN_CTRL.feePricing = JSON.parse(JSON.stringify(DEFAULT_FEE_PRICING));
     saveAdminControlState();
-    broadcastFeeAndDiscountChangesEverywhere();
+    broadcastFeeAndDiscountChangesEverywhere(true);
     void publishPublicAcademyConfigToFirestore();
     recordAdminAuditLog({
       category: 'fee_update',
@@ -1812,7 +1860,7 @@ export function initExecutiveAdminControl() {
       country,
       amount
     });
-    window.saveAcademyStateToStorage();
+    window.saveAcademyStateToStorage?.();
     window.closeModal();
     renderEnhancedAdminDirectory();
     recordAdminAuditLog({
@@ -1825,35 +1873,32 @@ export function initExecutiveAdminControl() {
     window.showToast(`Added ${name} (${role}) to Worldwide Directory.`, 'teal');
   };
 
-  const origDeleteAdminRecord = window.deleteAdminRecord;
+  // Safe index lookup by exact string ID or numeric index (prevents string-to-0 coercion bug)
   window.deleteAdminRecord = (idOrIdx: string | number) => {
     const records = Array.isArray(window.ADMIN_RECORDS) ? window.ADMIN_RECORDS : [];
     const targetIdx =
       typeof idOrIdx === 'number'
         ? idOrIdx
-        : records.findIndex((r) => r.id === String(idOrIdx));
-    const rec = targetIdx >= 0 ? records[targetIdx] : null;
+        : records.findIndex((r) => String(r.id) === String(idOrIdx));
+    if (targetIdx < 0 || targetIdx >= records.length) return;
 
-    if (typeof origDeleteAdminRecord === 'function' && typeof idOrIdx === 'string') {
-      origDeleteAdminRecord(idOrIdx as unknown as number);
-    } else if (targetIdx >= 0) {
-      records.splice(targetIdx, 1);
-      window.saveAcademyStateToStorage();
-    }
+    const [removed] = records.splice(targetIdx, 1);
+    window.saveAcademyStateToStorage?.();
     renderEnhancedAdminDirectory();
 
-    if (rec) {
+    if (removed) {
       recordAdminAuditLog({
         category: 'student_registration',
-        actionTitle: `${rec.role} Record Removed`,
-        targetEntity: `${rec.id} · ${rec.name}`,
-        details: `Removed ${rec.role} record (${rec.track}) from Worldwide Directory.`,
+        actionTitle: `${removed.role} Record Removed`,
+        targetEntity: `${removed.id} · ${removed.name}`,
+        details: `Removed ${removed.role} record (${removed.track}) from Worldwide Directory.`,
         status: 'Completed'
       });
+      window.showToast(`Removed ${removed.name} from Academy Directory.`, 'amber');
     }
   };
 
-  // Enhance submitTrialBooking so public 3-Day Free Trial bookings feed directly into Admin Trial Queue & Firestore (matching TrialLead schema)
+  // Public 3-Day Free Trial Booking -> Delivers to backend Admin SDK (/api/live/trial-lead) + local Admin Queue
   window.submitTrialBooking = async (e: Event) => {
     e.preventDefault();
     const studentName = (document.getElementById('trial-name') as HTMLInputElement)?.value?.trim() || 'New Trial Student';
@@ -1889,16 +1934,38 @@ export function initExecutiveAdminControl() {
       status: 'Completed'
     });
     window.closeModal();
-    window.showToast(`JazakAllah Khair, ${studentName}! Your 3-Day Free Trial is logged in Admin Admissions.`, 'teal');
+    window.showToast(`JazakAllah Khair, ${studentName}! Your 3-Day Free Trial has been sent to Admissions.`, 'teal');
 
-    if (auth.currentUser) {
+    // Deliver to server endpoint so unauthenticated public bookings reach Admin Cloud Firestore
+    let deliveredViaApi = false;
+    try {
+      const resp = await fetch('/api/live/trial-lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newLead),
+      });
+      if (resp.ok) {
+        deliveredViaApi = true;
+      }
+    } catch {
+      // Fallback to authenticated Firestore client write if available
+    }
+
+    if (!deliveredViaApi && auth.currentUser) {
       try {
         await setDoc(doc(collection(db, 'trial_leads'), newLeadId), {
           ownerId: auth.currentUser.uid,
           name: newLead.studentName.slice(0, 120),
+          studentName: newLead.studentName.slice(0, 120),
+          phone: newLead.phone.slice(0, 40),
+          email: newLead.email.slice(0, 120),
           course: newLead.courseTrack.slice(0, 120),
+          courseTrack: newLead.courseTrack.slice(0, 120),
           country: newLead.country.slice(0, 80),
-          status: 'New',
+          tutorPref: newLead.tutorPref.slice(0, 80),
+          preferredSlot: newLead.preferredSlot.slice(0, 120),
+          assignedTutor: newLead.assignedTutor.slice(0, 120),
+          status: 'Pending Assignment',
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp()
         });
@@ -1972,7 +2039,6 @@ export function initExecutiveAdminControl() {
   };
 
   window.quickFillAndUnlockAdmin = () => {
-    // Removed per Zero-Trust Security Mandate — open real Firebase Admin Sign-In
     dispatchOpenZeroTrustModal('admin');
   };
 
@@ -2044,7 +2110,7 @@ export function initExecutiveAdminControl() {
       country: lead.country,
       course: lead.courseTrack,
       amountUSD: courseFee,
-      billingMonth: 'November 2026',
+      billingMonth: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
       status: 'Pending'
     });
 
@@ -2072,7 +2138,7 @@ export function initExecutiveAdminControl() {
         ],
         diary: [
           {
-            date: '27 Nov 2026',
+            date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
             type: 'Trial Completed & Enrolled',
             portion: 'Tajweed & Makharij Placement',
             grade: 'Excellent',
@@ -2083,8 +2149,8 @@ export function initExecutiveAdminControl() {
     }
 
     saveAdminControlState();
-    window.saveAcademyStateToStorage();
-    broadcastFeeAndDiscountChangesEverywhere();
+    window.saveAcademyStateToStorage?.();
+    broadcastFeeAndDiscountChangesEverywhere(false);
     window.renderStudentPortal?.();
     window.renderTeacherPortal?.();
     recordAdminAuditLog({
@@ -2120,7 +2186,7 @@ export function initExecutiveAdminControl() {
     const leaveObj = window.TEACHER_LEAVES[index];
     leaveObj.status =
       decision === 'Approved' ? 'Approved • Substitute Assigned' : 'Declined by Admin';
-    window.saveAcademyStateToStorage();
+    window.saveAcademyStateToStorage?.();
     window.renderTeacherPortal?.();
     renderAdminGlobalShiftsAndLeaves();
     updateAdminKpiCards();
@@ -2293,7 +2359,6 @@ export function initExecutiveAdminControl() {
     const stuCourse = result.checkedInStudent?.course || activeStudent?.course || 'Quran Track';
     const adminRefId = result.matchedAdminRecord?.id || 'STU-101';
 
-    // If the student was not in ADMIN_RECORDS yet, ensure a Present record exists in ADMIN_RECORDS
     if (!result.matchedAdminRecord && Array.isArray(window.ADMIN_RECORDS)) {
       const newRecId = `STU-${Math.floor(400 + Math.random() * 500)}`;
       window.ADMIN_RECORDS.unshift({
@@ -2345,7 +2410,6 @@ export function initExecutiveAdminControl() {
 
   window.recordQrAttendanceAuditLog = (receipt) => {
     if (!receipt) return;
-    // Ensure a Present record exists in ADMIN_RECORDS if not matched yet
     if (Array.isArray(window.ADMIN_RECORDS)) {
       const exists = window.ADMIN_RECORDS.some(
         (r) =>
@@ -2386,7 +2450,7 @@ export function initExecutiveAdminControl() {
           ADMIN_CTRL.announcement ||
           'Admissions Open Worldwide (UK, USA, Canada, Europe, Gulf & Pakistan) — 3-Day Free Trial!'
         ).slice(0, 500),
-        whatsappHotline: (ADMIN_CTRL.whatsappHotline || '+923000000000').slice(0, 40),
+        whatsappHotline: (ADMIN_CTRL.whatsappHotline || '+44 20 7946 0921').slice(0, 40),
         feePricingJson: JSON.stringify(ADMIN_CTRL.feePricing).slice(0, 10000),
         updatedAt: serverTimestamp(),
       });
@@ -2428,9 +2492,50 @@ export function initExecutiveAdminControl() {
       }
       saveAdminControlState();
       populateAdminSettingsInputs();
-      broadcastFeeAndDiscountChangesEverywhere();
+      broadcastFeeAndDiscountChangesEverywhere(false);
     } catch {
       // Ignore if offline or document not yet published
+    }
+  }
+
+  async function syncCloudTrialLeadsForAdmin() {
+    try {
+      const leadsSnap = await getDocs(collection(db, 'trial_leads'));
+      if (leadsSnap.empty) return;
+      const existingIds = new Set(ADMIN_CTRL.trialLeads.map((l) => l.id));
+      let addedCount = 0;
+
+      leadsSnap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const leadId = docSnap.id;
+        if (existingIds.has(leadId)) return;
+
+        ADMIN_CTRL.trialLeads.unshift({
+          id: leadId,
+          studentName: String(d.studentName || d.name || 'Trial Applicant'),
+          phone: String(d.phone || 'Provided on Portal'),
+          email: String(d.email || 'family@example.com'),
+          country: String(d.country || 'Global'),
+          courseTrack: String(d.courseTrack || d.course || '16-Line Tajweed-ul-Quran'),
+          tutorPref: String(d.tutorPref || 'Any Available Senior Tutor'),
+          preferredSlot: String(d.preferredSlot || 'Flexible Schedule'),
+          assignedTutor: String(d.assignedTutor || 'Unassigned'),
+          status:
+            d.status === 'Enrolled' || d.status === 'Tutor Assigned'
+              ? d.status
+              : 'Pending Assignment',
+          createdAt: typeof d.createdAt === 'string' ? d.createdAt : new Date().toISOString().slice(0, 10),
+        });
+        existingIds.add(leadId);
+        addedCount += 1;
+      });
+
+      if (addedCount > 0) {
+        saveAdminControlState();
+        renderAdminTrialsList();
+      }
+    } catch {
+      // Ignore if offline or permissions pending
     }
   }
 
@@ -2441,7 +2546,7 @@ export function initExecutiveAdminControl() {
       if (syncText) syncText.textContent = 'Syncing Cloud...';
       if (!auth.currentUser || !isServerVerifiedAdminSession()) {
         saveAdminControlState();
-        window.saveAcademyStateToStorage();
+        window.saveAcademyStateToStorage?.();
         if (syncText) syncText.textContent = 'Local + Cloud Ready';
         if (!silent) {
           window.showToast('Saved locally. Sign in as a verified Administrator to sync to Cloud Firestore.', 'teal');
@@ -2460,7 +2565,8 @@ export function initExecutiveAdminControl() {
         globalShifts: ADMIN_CTRL.globalShifts,
         invoices: ADMIN_CTRL.invoices,
         auditLogs: ADMIN_CTRL.auditLogs,
-        announcement: ADMIN_CTRL.announcement
+        announcement: ADMIN_CTRL.announcement,
+        whatsappHotline: ADMIN_CTRL.whatsappHotline
       };
 
       const payloadJson = JSON.stringify(rawSnapshot).slice(0, 495000);
@@ -2541,8 +2647,20 @@ export function initExecutiveAdminControl() {
             if (Array.isArray(parsed.records) && parsed.records.length > 0) {
               window.ADMIN_RECORDS = parsed.records;
             }
+            if (Array.isArray(parsed.siblings) && parsed.siblings.length > 0 && Array.isArray(window.FAMILY_SIBLINGS)) {
+              window.FAMILY_SIBLINGS.splice(0, window.FAMILY_SIBLINGS.length, ...parsed.siblings);
+            }
+            if (Array.isArray(parsed.leaves) && parsed.leaves.length > 0 && Array.isArray(window.TEACHER_LEAVES)) {
+              window.TEACHER_LEAVES.splice(0, window.TEACHER_LEAVES.length, ...parsed.leaves);
+            }
             if (Array.isArray(parsed.trialLeads) && parsed.trialLeads.length > 0) {
               ADMIN_CTRL.trialLeads = parsed.trialLeads;
+            }
+            if (Array.isArray(parsed.globalShifts) && parsed.globalShifts.length > 0) {
+              ADMIN_CTRL.globalShifts = parsed.globalShifts;
+            }
+            if (Array.isArray(parsed.invoices) && parsed.invoices.length > 0) {
+              ADMIN_CTRL.invoices = parsed.invoices;
             }
             if (Array.isArray(parsed.auditLogs) && parsed.auditLogs.length > 0) {
               ADMIN_CTRL.auditLogs = parsed.auditLogs;
@@ -2556,13 +2674,22 @@ export function initExecutiveAdminControl() {
             if (parsed.announcement) {
               ADMIN_CTRL.announcement = parsed.announcement;
             }
-            broadcastFeeAndDiscountChangesEverywhere();
+            if (parsed.whatsappHotline) {
+              ADMIN_CTRL.whatsappHotline = parsed.whatsappHotline;
+            }
+            saveAdminControlState();
+            window.saveAcademyStateToStorage?.();
+            broadcastFeeAndDiscountChangesEverywhere(false);
+            window.renderStudentPortal?.();
+            window.renderTeacherPortal?.();
             renderAllAdminControlViews();
           }
         }
       } catch {
         // Ignore initial read if document doesn't exist yet or user lacks admin claims
       }
+
+      await syncCloudTrialLeadsForAdmin();
     } else {
       if (syncText) syncText.textContent = 'Cloud Ready';
       applyAdminLockUI();
@@ -2571,6 +2698,6 @@ export function initExecutiveAdminControl() {
   });
 
   applyAdminLockUI();
-  broadcastFeeAndDiscountChangesEverywhere();
+  broadcastFeeAndDiscountChangesEverywhere(false);
   renderAllAdminControlViews();
 }
